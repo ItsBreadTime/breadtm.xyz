@@ -141,12 +141,17 @@
 		return title;
 	}
 
-	async function jumpTo(id: string, focus: boolean, push = true) {
+	async function jumpTo(id: string, focus: boolean, push = true, instant = false) {
 		jumping = true;
 		await tick();
 		const heading = headingFor(id);
-		// Smooth, not instant: an instant jump flashes the whole page on iPad (see scrollToElement).
-		const landed = heading ? scrollToElement(heading) : Promise.resolve();
+		// Smooth by default: an instant jump flashes the whole page on iPad (see scrollToElement).
+		// Newer/older stepping opts into instant jumping directly.
+		const landed = heading
+			? instant
+				? (heading.scrollIntoView({ block: 'start', behavior: 'instant' }), Promise.resolve())
+				: scrollToElement(heading)
+			: Promise.resolve();
 		if (heading && focus) heading.focus({ preventScroll: true });
 		stream.currentId = id;
 		if (push) pushState(stream.postHref(id), historyState(id));
@@ -162,13 +167,13 @@
 	}
 
 	/** A deliberate selection: inside the window jump, at an edge extend, otherwise open a fresh contiguous window. */
-	async function selectPost(id: string, { focus = true, push = true } = {}) {
+	async function selectPost(id: string, { focus = true, push = true, instant = false } = {}) {
 		if (id === stream.currentId && stream.windowIds.includes(id)) { if (drawerOpen) closeDrawer(); return; }
 		const gen = ++selectionGen;
 		stream.pendingId = id;
 		stream.failedId = null;
 		try {
-			if (stream.windowIds.includes(id)) { await jumpTo(id, focus, push); }
+			if (stream.windowIds.includes(id)) { await jumpTo(id, focus, push, instant); }
 			else {
 				const targetIndex = stream.indexOf(id);
 				const headIndex = stream.indexOf(stream.windowIds[0]);
@@ -176,7 +181,7 @@
 				if (targetIndex >= 0 && (targetIndex === headIndex - 1 || targetIndex === tailIndex + 1)) {
 					await stream.loadBodies([id], targetIndex < headIndex ? 'prepend' : 'append');
 					if (gen !== selectionGen) return;
-					await jumpTo(id, focus, push);
+					await jumpTo(id, focus, push, instant);
 				} else {
 					// Distant selection: a fresh window, never implying adjacency across a gap.
 					if (!isReady(stream.bodies.get(id))) {
@@ -184,7 +189,7 @@
 						if (gen !== selectionGen) return;
 						if (!isReady(stream.bodies.get(id))) { stream.failedId = id; stream.announcement = `That ${stream.noun.one} could not be loaded.`; return; }
 					} else stream.windowIds = [id];
-					await jumpTo(id, focus, push);
+					await jumpTo(id, focus, push, instant);
 					void appendNeighbours(stream.olderNeighbours(id));
 				}
 			}
@@ -192,11 +197,11 @@
 		} finally { if (gen === selectionGen) stream.pendingId = null; }
 	}
 
-	async function stepPost(direction: 'newer' | 'older') {
+	async function stepPost(direction: 'newer' | 'older', instant = false) {
 		if (direction === 'newer' && stream.currentIndex <= 0 && stream.moreNewer) await stream.checkNewerTitles();
 		if (direction === 'older' && stream.currentIndex >= stream.summaries.length - 1 && stream.moreOlder) await stream.pageOlderTitles();
 		const target = direction === 'newer' ? stream.summaries[stream.currentIndex - 1] : stream.summaries[stream.currentIndex + 1];
-		if (target) await selectPost(target.id);
+		if (target) await selectPost(target.id, { instant });
 		else stream.announcement = series
 			? (direction === 'newer' ? 'This is the first issue.' : 'This is the latest issue.')
 			: (direction === 'newer' ? 'You’re at the newest loaded post.' : 'You’ve reached the oldest post.');
@@ -326,7 +331,13 @@
 		const onTouchMove = (event: TouchEvent) => { if ((event.touches[0]?.clientY ?? 0) > touchY + 8) wantNewer(); };
 		const onKey = (event: KeyboardEvent) => {
 			if (['ArrowUp', 'PageUp', 'Home'].includes(event.key)) wantNewer();
-			if (event.key === 'Escape' && drawerOpen) closeDrawer();
+			if (event.key === 'Escape' && drawerOpen) { closeDrawer(); return; }
+			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+			const key = event.key.toLowerCase();
+			if (key === 'k') { event.preventDefault(); void stepPost('newer', true); }
+			else if (key === 'j') { event.preventDefault(); void stepPost('older', true); }
 		};
 		window.addEventListener('scroll', onScroll, { passive: true });
 		window.addEventListener('wheel', onWheel, { passive: true });
@@ -400,7 +411,7 @@
 
 <main id="main-content" class="viewer-main" bind:this={mainEl}>
 	<div class="viewer-shell">
-		<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id)} onstep={(direction) => void stepPost(direction)} onclose={() => closeDrawer()}>
+		<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id, { instant: true })} onstep={(direction) => void stepPost(direction, true)} onclose={() => closeDrawer()}>
 			{#snippet drawer()}{@render browse('drawer')}{/snippet}
 		</ViewerToolbar>
 

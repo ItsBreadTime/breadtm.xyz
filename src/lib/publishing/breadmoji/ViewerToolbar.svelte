@@ -37,19 +37,21 @@
 {#snippet stepControl(direction: 'newer' | 'older')}
 	{@const adjacent = direction === 'newer' ? stream.adjacentNewer : stream.adjacentOlder}
 	{@const steppable = direction === 'newer' ? stream.canStepNewer : stream.canStepOlder}
+	{@const shortcut = direction === 'newer' ? 'k' : 'j'}
 	{#snippet label()}
 		<!-- One span so the label is a single flex item: bare spaces between flex items
 		     don't render, and inline flow inside the span keeps them. -->
 		<span class="step-word">
 			{#if direction === 'newer'}↑{' '}{/if}<span class="step-full">{stream.stepWords[direction]} {stream.noun.one}</span><span class="step-short">{series && direction === 'newer' ? 'Prev' : stream.stepWords[direction]}</span>{#if direction === 'older'}{' '}↓{/if}
 		</span>
+		<kbd class="step-key" aria-hidden="true">{shortcut.toUpperCase()}</kbd>
 	{/snippet}
 	{#if adjacent}
-		<a class="toolbar-step" href={stream.postHref(adjacent.id)} onclick={(event) => { event.preventDefault(); onselect(adjacent.id); }}>{@render label()}</a>
+		<a class="toolbar-step" href={stream.postHref(adjacent.id)} aria-keyshortcuts={shortcut} onclick={(event) => { event.preventDefault(); onselect(adjacent.id); }}>{@render label()}</a>
 	{:else if steppable}
-		<button class="toolbar-step" onclick={() => onstep(direction)}>{@render label()}</button>
+		<button class="toolbar-step" aria-keyshortcuts={shortcut} onclick={() => onstep(direction)}>{@render label()}</button>
 	{:else}
-		<button class="toolbar-step" disabled>{@render label()}</button>
+		<button class="toolbar-step" disabled aria-keyshortcuts={shortcut}>{@render label()}</button>
 	{/if}
 {/snippet}
 
@@ -129,6 +131,19 @@
 	/* Disabled reads as "nothing that way", not as broken: dashed, flat, still legible. */
 	.toolbar-step:disabled { border-style: dashed; background: transparent; box-shadow: none; color: var(--muted); opacity: 1; cursor: default; }
 	.step-short { display: none; }
+	.step-key { display: none; }
+	@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
+		.step-key {
+			display: inline-flex; align-items: center; justify-content: center;
+			min-width: 22px; height: 22px; padding: 0 5px;
+			border: 2px solid var(--rule); background: var(--canvas); box-shadow: var(--zine-shadow-sm);
+			color: var(--heading); font-family: 'Commit Mono', ui-monospace, monospace;
+			font-size: 11px; font-weight: 700; line-height: 1;
+		}
+		.toolbar-step:hover:not(:disabled) .step-key { background: var(--paper); }
+		.toolbar-step:active:not(:disabled) .step-key { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--rule); }
+		.toolbar-step:disabled .step-key { border-style: dashed; background: transparent; box-shadow: none; color: var(--muted); }
+	}
 	/* The Posts drawer is a <details> so the list opens without JS; the summary is the button. */
 	.posts-drawer { display: none; }
 	.posts-toggle { list-style: none; }
