@@ -39,11 +39,11 @@
 	{@const steppable = direction === 'newer' ? stream.canStepNewer : stream.canStepOlder}
 	{@const shortcut = direction === 'newer' ? 'k' : 'j'}
 	{#snippet label()}
-		<!-- One span so the label is a single flex item: bare spaces between flex items
-		     don't render, and inline flow inside the span keeps them. -->
+		{#if direction === 'newer'}<Icon name="arrow-up" size={14}/>{/if}
 		<span class="step-word">
-			{#if direction === 'newer'}↑{' '}{/if}<span class="step-full">{stream.stepWords[direction]} {stream.noun.one}</span><span class="step-short">{series && direction === 'newer' ? 'Prev' : stream.stepWords[direction]}</span>{#if direction === 'older'}{' '}↓{/if}
+			<span class="step-full">{stream.stepWords[direction]} {stream.noun.one}</span><span class="step-short">{series && direction === 'newer' ? 'Prev' : stream.stepWords[direction]}</span>
 		</span>
+		{#if direction === 'older'}<Icon name="arrow-down" size={14}/>{/if}
 		<kbd class="step-key" aria-hidden="true">{shortcut.toUpperCase()}</kbd>
 	{/snippet}
 	{#if adjacent}
@@ -108,7 +108,7 @@
 	.toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: var(--site-masthead-min-h); flex-wrap: wrap; }
 	.toolbar-name { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 	.toolbar-crumb {
-		font-size: 11.5px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase;
+		font-size: 11.5px; line-height: 1.3; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase;
 		color: rgb(255 251 242 / 0.72); text-decoration: underline; text-underline-offset: 3px;
 	}
 	.toolbar-crumb:hover { color: var(--zine-yellow); }
@@ -116,7 +116,7 @@
 	.nameplate {
 		display: inline-block;
 		color: var(--paper); font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: var(--site-masthead-title-size); font-weight: 800;
-		line-height: 1; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+		line-height: 1.25; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 	}
 	.nameplate.series { font-size: clamp(22px, 2.8vw, 32px); }
 	.nameplate-code {
@@ -136,6 +136,8 @@
 	.toolbar-step:active:not(:disabled), .drawer-close:active { transform: translate(2px, 2px); box-shadow: none; }
 	/* Disabled reads as "nothing that way", not as broken: dashed, flat, still legible. */
 	.toolbar-step:disabled { border-style: dashed; border-color: rgb(255 251 242 / 0.35); background: transparent; box-shadow: none; color: rgb(255 251 242 / 0.55); opacity: 1; cursor: default; }
+	.toolbar-step :global(svg) { flex: none; }
+	.step-word { line-height: 1; }
 	.step-short { display: none; }
 	.step-key { display: none; }
 	@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
@@ -159,7 +161,7 @@
 		position: fixed; inset: 0; z-index: 2; margin: auto;
 		display: flex; flex-direction: column;
 		width: min(340px, 88vw); height: min(88dvh, 100%);
-		border: 3px solid var(--rule); background: var(--paper); color: var(--ink); box-shadow: var(--zine-shadow-lg);
+		border: 3px solid var(--rule); background: var(--paper); color: var(--ink);
 	}
 	.drawer-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 3px solid var(--rule); background: var(--zine-yellow); }
 	.drawer-head h2 { margin: 0; font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--heading); }

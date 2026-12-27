@@ -11,7 +11,6 @@
 	import ViewerNav from './ViewerNav.svelte';
 	import ViewerToolbar from './ViewerToolbar.svelte';
 	import Sidebar from '$lib/components/site/Sidebar.svelte';
-	import { scrollToElement } from '../smoothScroll';
 
 	let { data }: { data: ViewerData } = $props();
 
@@ -35,6 +34,7 @@
 	let selectionGen = 0;
 	let jumping = false;
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
+	let jumpSettleTimer: ReturnType<typeof setTimeout> | undefined;
 	let pendingCandidate = '';
 	let lastNavInteraction = 0;
 	const markNavInteraction = () => { lastNavInteraction = Date.now(); };
@@ -45,6 +45,13 @@
 	// The first upward scroll opts in to growing the stream above; a deep link never grows above its landing unasked.
 	let wantsNewer = false;
 	let lastScrollY = 0;
+	let navReady = $state(false);
+
+	function clearScrollTimers() {
+		if (settleTimer) { clearTimeout(settleTimer); settleTimer = undefined; }
+		if (jumpSettleTimer) { clearTimeout(jumpSettleTimer); jumpSettleTimer = undefined; }
+		pendingCandidate = '';
+	}
 
 	let mounted = false;
 	// Issue numbers repeat across series, so the reseed key carries the series too.
@@ -54,10 +61,18 @@
 	$effect(() => {
 		if (seedKey(data) === lastSeedKey) return;
 		lastSeedKey = seedKey(data);
+		clearScrollTimers();
+		jumping = false;
 		stream.reseed(data);
 		wantsNewer = false;
 		// The component is reused across client-side navigations; onMount does not re-run.
-		if (mounted) void appendNeighbours(stream.olderNeighbours(stream.currentId));
+		if (mounted) {
+			void tick().then(() => {
+				followNav({ force: true, pad: 0 });
+				lastScrollY = window.scrollY;
+			});
+			void appendNeighbours(stream.olderNeighbours(stream.currentId));
+		}
 	});
 
 	/** Fill in the older neighbours of a fresh window, then let the pump keep going if the edge is still in range. */
@@ -116,14 +131,44 @@
 		return () => clearTimeout(timer);
 	});
 
+	/** Load newer titles into the sidebar without shifting the visible items. */
+	async function loadNewerTitles() {
+		if (stream.status.newerTitles === 'loading') return;
+		const anchors = [navScroller, drawerScroller]
+			.filter((scroller): scroller is HTMLElement => !!scroller && scroller.clientHeight > 0)
+			.map((scroller) => {
+				const boxTop = scroller.getBoundingClientRect().top;
+				const items = scroller.querySelectorAll<HTMLElement>('.nav-item');
+				const anchor = [...items].find((item) => item.getBoundingClientRect().bottom > boxTop) ?? items[0];
+				return anchor ? { scroller, anchor, before: anchor.getBoundingClientRect().top - boxTop } : null;
+			})
+			.filter((entry): entry is NonNullable<typeof entry> => !!entry);
+		const restore = () => {
+			for (const { scroller, anchor, before } of anchors) {
+				if (!anchor.isConnected) continue;
+				const after = anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+				const delta = after - before;
+				if (Math.abs(delta) > 0.5) scroller.scrollTop += delta;
+			}
+		};
+		const loading = stream.checkNewerTitles();
+		await tick();
+		restore();
+		await loading;
+		await tick();
+		restore();
+	}
+
 	// Infinite sidebar: an edge sentinel entering its scroller's vicinity pages titles in that direction.
+	// Starts only after initial sidebar positioning so a deep link never loads newer titles at scrollTop 0.
 	$effect(() => {
+		if (!navReady) return;
 		const observers = [navScroller, drawerScroller].filter((scroller): scroller is HTMLElement => !!scroller).map((scroller) => {
 			const observer = new IntersectionObserver(records => {
 				for (const record of records) {
 					if (!record.isIntersecting) continue;
 					if ((record.target as HTMLElement).dataset.navEdge === 'newer') {
-						if (stream.moreNewer && stream.status.newerTitles === 'idle') void stream.checkNewerTitles();
+						if (stream.moreNewer && stream.status.newerTitles === 'idle') void loadNewerTitles();
 					} else if (stream.moreOlder && stream.status.olderTitles === 'idle') void stream.pageOlderTitles();
 				}
 			}, { root: scroller, rootMargin: '240px 0px' });
@@ -133,6 +178,7 @@
 		return () => { for (const observer of observers) observer.disconnect(); };
 	});
 
+	const postFor = (id: string) => document.querySelector<HTMLElement>(`.stream-post[data-post="${CSS.escape(id)}"]`);
 	const headingFor = (id: string) => document.getElementById(`post-${id}-title`);
 	const historyState = (id: string) => ({ viewer: { id, window: $state.snapshot(stream.windowIds) as string[], y: window.scrollY } });
 	function showTitle(id: string) {
@@ -141,55 +187,57 @@
 		return title;
 	}
 
-	async function jumpTo(id: string, focus: boolean, push = true, instant = false) {
+	async function jumpTo(id: string, focus: boolean, push = true) {
+		clearScrollTimers();
 		jumping = true;
 		await tick();
+		const target = postFor(id);
 		const heading = headingFor(id);
-		// Smooth by default: an instant jump flashes the whole page on iPad (see scrollToElement).
-		// Newer/older stepping opts into instant jumping directly.
-		const landed = heading
-			? instant
-				? (heading.scrollIntoView({ block: 'start', behavior: 'instant' }), Promise.resolve())
-				: scrollToElement(heading)
-			: Promise.resolve();
+		(target ?? heading)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+		lastScrollY = window.scrollY;
 		if (heading && focus) heading.focus({ preventScroll: true });
 		stream.currentId = id;
-		if (push) pushState(stream.postHref(id), historyState(id));
+		if (push) {
+			pushState(stream.postHref(id), historyState(id));
+			history.scrollRestoration = 'manual';
+		}
 		stream.announcement = `Moved to ${showTitle(id) ?? stream.noun.one}.`;
 		await tick();
 		followNav();
-		// The drawer closes right away; the jump only counts as landed once the scroll has stopped.
-		void landed.then(() => setTimeout(() => {
+		jumpSettleTimer = setTimeout(() => {
+			jumpSettleTimer = undefined;
 			jumping = false;
-			// The landing is stable now; resume the newer-body load the jump may have deferred.
-			void pumpNewer();
-		}, 500));
+			lastScrollY = window.scrollY;
+		}, 150);
 	}
 
 	/** A deliberate selection: inside the window jump, at an edge extend, otherwise open a fresh contiguous window. */
-	async function selectPost(id: string, { focus = true, push = true, instant = false } = {}) {
+	async function selectPost(id: string, { focus = true, push = true } = {}) {
 		if (id === stream.currentId && stream.windowIds.includes(id)) { if (drawerOpen) closeDrawer(); return; }
 		const gen = ++selectionGen;
 		stream.pendingId = id;
 		stream.failedId = null;
 		try {
-			if (stream.windowIds.includes(id)) { await jumpTo(id, focus, push, instant); }
+			if (stream.windowIds.includes(id)) { await jumpTo(id, focus, push); }
 			else {
 				const targetIndex = stream.indexOf(id);
 				const headIndex = stream.indexOf(stream.windowIds[0]);
 				const tailIndex = stream.indexOf(stream.windowIds[stream.windowIds.length - 1]);
 				if (targetIndex >= 0 && (targetIndex === headIndex - 1 || targetIndex === tailIndex + 1)) {
-					await stream.loadBodies([id], targetIndex < headIndex ? 'prepend' : 'append');
+					const prepending = targetIndex < headIndex;
+					if (prepending) { clearScrollTimers(); jumping = true; }
+					await stream.loadBodies([id], prepending ? 'prepend' : 'append', !prepending);
 					if (gen !== selectionGen) return;
-					await jumpTo(id, focus, push, instant);
+					await jumpTo(id, focus, push);
 				} else {
 					// Distant selection: a fresh window, never implying adjacency across a gap.
+					wantsNewer = false;
 					if (!isReady(stream.bodies.get(id))) {
 						try { await stream.loadBodies([id], 'replace'); } catch { /* marked below */ }
 						if (gen !== selectionGen) return;
 						if (!isReady(stream.bodies.get(id))) { stream.failedId = id; stream.announcement = `That ${stream.noun.one} could not be loaded.`; return; }
 					} else stream.windowIds = [id];
-					await jumpTo(id, focus, push, instant);
+					await jumpTo(id, focus, push);
 					void appendNeighbours(stream.olderNeighbours(id));
 				}
 			}
@@ -197,11 +245,11 @@
 		} finally { if (gen === selectionGen) stream.pendingId = null; }
 	}
 
-	async function stepPost(direction: 'newer' | 'older', instant = false) {
-		if (direction === 'newer' && stream.currentIndex <= 0 && stream.moreNewer) await stream.checkNewerTitles();
+	async function stepPost(direction: 'newer' | 'older') {
+		if (direction === 'newer' && stream.currentIndex <= 0 && stream.moreNewer) await loadNewerTitles();
 		if (direction === 'older' && stream.currentIndex >= stream.summaries.length - 1 && stream.moreOlder) await stream.pageOlderTitles();
 		const target = direction === 'newer' ? stream.summaries[stream.currentIndex - 1] : stream.summaries[stream.currentIndex + 1];
-		if (target) await selectPost(target.id, { instant });
+		if (target) await selectPost(target.id);
 		else stream.announcement = series
 			? (direction === 'newer' ? 'This is the first issue.' : 'This is the latest issue.')
 			: (direction === 'newer' ? 'You’re at the newest loaded post.' : 'You’ve reached the oldest post.');
@@ -216,54 +264,63 @@
 		const dockedBottom = !!toolbarRect && toolbarRect.top > viewportBottom / 2;
 		const navBottom = document.querySelector('.site-navigation')?.getBoundingClientRect().bottom ?? 0;
 		return {
-			top: dockedBottom ? navBottom : (toolbarRect?.bottom ?? 130),
+			top: dockedBottom ? navBottom : (toolbarRect?.bottom ?? 144),
 			bottom: dockedBottom ? (toolbarRect?.top ?? viewportBottom) : viewportBottom
 		};
 	}
 
-	/**
-	 * Scroll-follow: the current post is the one under the reading line, a third of the way
-	 * down the reading area, where the eye actually is. Screen share misreads a long post
-	 * still filling the view after the next title has taken over the reader's attention.
-	 */
-	function syncCurrent() {
-		if (jumping || !stream.windowIds.length) return;
+	/** Which loaded post currently holds the reading line near the top of the reading area. */
+	function postAtReadingLine() {
+		if (!stream.windowIds.length) return '';
+		// At the top of the page, the first post always owns the view even if it is short.
+		if (window.scrollY <= 2) return stream.windowIds[0];
 		const { top: areaTop, bottom: areaBottom } = readingArea();
-		const readingLine = areaTop + (areaBottom - areaTop) / 3;
-		// A short final post can never reach the line; at the page end, the last visible title wins.
-		const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+		const readingLine = areaTop + Math.min(96, (areaBottom - areaTop) * 0.15);
+		// A short final post can never reach the line; once scrolled to the page end, the last visible post wins.
+		const atEnd = window.scrollY > 2 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
 		const threshold = atEnd ? areaBottom : readingLine;
 		let candidate = '';
 		for (const id of stream.windowIds) {
-			const section = document.querySelector(`.stream-post[data-post="${id}"]`);
+			const section = postFor(id);
 			if (!section) continue;
 			// Sections render in window order: the last one whose top has crossed the line holds it.
 			if (section.getBoundingClientRect().top <= threshold || !candidate) candidate = id;
 			else break;
 		}
+		return candidate;
+	}
+
+	/**
+	 * Scroll-follow: track the post near the top of the reading area and keep the URL
+	 * and sidebar highlight in sync as the reader scrolls.
+	 */
+	function syncCurrent() {
+		if (jumping || !stream.windowIds.length) return;
+		const candidate = postAtReadingLine();
 		if (!candidate || candidate === stream.currentId || candidate === pendingCandidate) return;
 		pendingCandidate = candidate;
 		if (settleTimer) clearTimeout(settleTimer);
 		settleTimer = setTimeout(() => {
+			settleTimer = undefined;
 			if (jumping || pendingCandidate === stream.currentId) return;
 			stream.currentId = pendingCandidate;
 			replaceState(stream.postHref(stream.currentId), historyState(stream.currentId));
+			history.scrollRestoration = 'manual';
 			showTitle(stream.currentId);
 			// The .current class lands with Svelte's next batch; measuring earlier
 			// reads the previous item and the list lags one post behind forever.
-			void tick().then(followNav);
+			void tick().then(() => followNav());
 		}, 150);
 	}
 
 	/**
-	 * Keep the current entry in the upper part of the list so the posts that come next stay
-	 * in view: once it drifts out of the 15–50% band it is realigned to a third of the way down,
-	 * rather than riding the bottom edge until it falls off.
+	 * Keep the sidebar completely still while the current entry is already visible;
+	 * only scroll (instantly) by the minimum needed when it drifts out of view.
 	 */
-	function followNav() {
-		if (Date.now() - lastNavInteraction < 2000) return;
+	function followNav({ force = false, pad = 8 } = {}) {
+		if (!force && Date.now() - lastNavInteraction < 2000) return;
 		for (const scroller of [navScroller, drawerScroller]) {
-			if (!scroller) continue;
+			if (!scroller || scroller.clientHeight === 0) continue;
 			const active = scroller.querySelector<HTMLElement>('.nav-item.current');
 			if (!active) continue;
 			const box = scroller.getBoundingClientRect();
@@ -271,9 +328,12 @@
 			const top = rect.top - box.top + scroller.scrollTop;
 			const bottom = top + rect.height;
 			const view = scroller.clientHeight;
-			const inBand = top >= scroller.scrollTop + view * 0.15 && bottom <= scroller.scrollTop + view * 0.5;
+			if (top >= scroller.scrollTop - 2 && bottom <= scroller.scrollTop + view + 2) continue;
 			// Manual scrollTop keeps this a nav-only scroll; scrollIntoView could move the page too.
-			if (!inBand) scroller.scrollTo({ top: Math.max(0, top - view / 3), behavior: 'smooth' });
+			const nextTop = top < scroller.scrollTop
+				? Math.max(0, top - pad)
+				: Math.max(0, bottom - view + pad);
+			scroller.scrollTo({ top: nextTop, behavior: 'instant' });
 		}
 	}
 
@@ -299,30 +359,66 @@
 
 	onMount(() => {
 		mounted = true;
-		// The initial enhanced window: the selected post plus its next two older neighbours.
-		void appendNeighbours(stream.olderNeighbours(stream.currentId));
+		// Each refresh renders the URL's post at the top of the stream; browser and SvelteKit
+		// scroll restoration would replay an older scrollY from a multi-post stream and land
+		// several posts below it. Clear SvelteKit's saved entry on pagehide (after its beforeunload)
+		// and guard against any restored scrollY on reload here.
+		const prevScrollRestoration = history.scrollRestoration;
+		history.scrollRestoration = 'manual';
+		const clearSavedScroll = () => {
+			history.scrollRestoration = 'manual';
+			try {
+				const index = (history.state as Record<string, unknown> | null)?.['sveltekit:history'];
+				if (typeof index !== 'number') return;
+				const raw = sessionStorage.getItem('sveltekit:scroll');
+				if (!raw) return;
+				const map = JSON.parse(raw) as Record<string, unknown>;
+				if (String(index) in map) {
+					delete map[String(index)];
+					sessionStorage.setItem('sveltekit:scroll', JSON.stringify(map));
+				}
+			} catch { /* storage unavailable */ }
+		};
+		if (!location.hash && window.scrollY > 0) {
+			const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+			if (navEntry?.type === 'reload' || postAtReadingLine() !== stream.currentId) {
+				window.scrollTo({ top: 0, behavior: 'instant' });
+			}
+		}
 
-		// Anchor geometry: jumps land the title just below the toolbar with the previous post's
-		// separator hidden beneath it, so the measured toolbar height feeds the scroll margins.
-		const setToolbarH = () => mainEl?.style.setProperty('--toolbar-h', `${toolbarEl?.offsetHeight ?? 58}px`);
+		// Anchor geometry: measured toolbar height keeps sticky sidebar and jump offsets exact.
+		const setToolbarH = () => mainEl?.style.setProperty('--toolbar-h', `${toolbarEl?.offsetHeight ?? 76}px`);
 		setToolbarH();
 		const toolbarObserver = new ResizeObserver(setToolbarH);
 		if (toolbarEl) toolbarObserver.observe(toolbarEl);
-		// A deep link into the archive lands with the current entry below the fold of the nav list.
-		followNav();
+
+		// A deep link into the archive lands with the current entry below the fold of the nav list;
+		// position it instantly (no-op if already visible) before enabling nav-edge observation.
+		followNav({ force: true, pad: 0 });
+		navReady = true;
+
+		// The initial enhanced window: the selected post plus its next two older neighbours.
+		void appendNeighbours(stream.olderNeighbours(stream.currentId));
 
 		lastScrollY = window.scrollY;
 		// Pinned at the top of the page, an upward gesture scrolls nothing and fires no scroll event,
 		// so the gesture itself has to count as asking for newer posts.
-		const wantNewer = () => { if (!wantsNewer) { wantsNewer = true; void stream.prefetch('newer'); void pumpNewer(); } };
+		const wantNewer = () => {
+			if (!wantsNewer) {
+				wantsNewer = true;
+				topNear = edgeInRange(topSentinel, 'top');
+				void stream.prefetch('newer');
+				void pumpNewer();
+			}
+		};
 		const onScroll = () => {
-			// Prepend corrections scroll down, so only a reader's own upward scroll reads as intent.
-			if (window.scrollY < lastScrollY - 4) wantNewer();
+			// Prepend corrections scroll down and jumps are programmatic; only a reader's upward scroll opts in.
+			if (!jumping && window.scrollY < lastScrollY - 4) wantNewer();
 			lastScrollY = window.scrollY;
 			// Observers can lag or skip a crossing (throttled tabs, momentum scrolls); a cheap
 			// measurement on scroll keeps the pumps from ever depending on them alone.
 			if (stream.status.olderBodies !== 'loading' && !bottomNear && edgeInRange(bottomSentinel, 'bottom')) { bottomNear = true; void pumpOlder(); }
-			if (wantsNewer && stream.status.newerBodies !== 'loading' && !topNear && edgeInRange(topSentinel, 'top')) { topNear = true; void pumpNewer(); }
+			if (wantsNewer && !jumping && stream.status.newerBodies !== 'loading' && !topNear && edgeInRange(topSentinel, 'top')) { topNear = true; void pumpNewer(); }
 			syncCurrent();
 		};
 		let touchY = 0;
@@ -336,17 +432,27 @@
 			const target = event.target as HTMLElement | null;
 			if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
 			const key = event.key.toLowerCase();
-			if (key === 'k') { event.preventDefault(); void stepPost('newer', true); }
-			else if (key === 'j') { event.preventDefault(); void stepPost('older', true); }
+			if (key === 'k') { event.preventDefault(); void stepPost('newer'); }
+			else if (key === 'j') { event.preventDefault(); void stepPost('older'); }
 		};
 		window.addEventListener('scroll', onScroll, { passive: true });
 		window.addEventListener('wheel', onWheel, { passive: true });
 		window.addEventListener('touchstart', onTouchStart, { passive: true });
 		window.addEventListener('touchmove', onTouchMove, { passive: true });
 		window.addEventListener('keydown', onKey);
+		// Register after SvelteKit's _start_router() macrotask so clearSavedScroll always runs
+		// after SvelteKit's beforeunload/visibilitychange listeners that persist scroll and reset
+		// scrollRestoration to 'auto'.
+		const onVisibility = () => { if (document.visibilityState === 'hidden') clearSavedScroll(); };
+		let unloadListenersAttached = false;
+		const attachUnloadTimer = setTimeout(() => {
+			unloadListenersAttached = true;
+			window.addEventListener('beforeunload', clearSavedScroll);
+			document.addEventListener('visibilitychange', onVisibility);
+		}, 0);
+		window.addEventListener('pagehide', clearSavedScroll);
 
-		// A prepend displaces the page, so pumpNewer never races a jump's own scrolling;
-		// the jump-settle hook in jumpTo picks the load back up once the landing is stable.
+		// A prepend displaces the page, so pumpNewer never races a jump's own scrolling.
 		// Records are delivered late: one queued before a batch landed can report a crossing the
 		// pump has already re-measured past, so an observer only prompts a fresh measurement.
 		const topObserver = new IntersectionObserver(() => {
@@ -372,15 +478,21 @@
 			showTitle(targetId);
 			if (!state) { void selectPost(targetId, { focus: false, push: false }); return; }
 			const cached = [...new Set(state.window)].filter(id => stream.bodies.has(id));
+			clearScrollTimers();
 			jumping = true;
 			stream.windowIds = cached.includes(state.id) ? cached : [state.id];
 			stream.currentId = state.id;
-			void tick().then(async () => {
-				const heading = headingFor(state.id);
-				const landed = heading ? scrollToElement(heading) : (window.scrollTo(0, state.y ?? 0), Promise.resolve());
+			void tick().then(() => {
+				const target = postFor(state.id) ?? headingFor(state.id);
+				if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+				else window.scrollTo({ top: state.y ?? 0, behavior: 'instant' });
+				lastScrollY = window.scrollY;
 				followNav();
-				await landed;
-				setTimeout(() => { jumping = false; }, 400);
+				jumpSettleTimer = setTimeout(() => {
+					jumpSettleTimer = undefined;
+					jumping = false;
+					lastScrollY = window.scrollY;
+				}, 150);
 			});
 		};
 		window.addEventListener('popstate', onPopState);
@@ -391,26 +503,33 @@
 			window.removeEventListener('touchstart', onTouchStart);
 			window.removeEventListener('touchmove', onTouchMove);
 			window.removeEventListener('keydown', onKey);
+			window.removeEventListener('pagehide', clearSavedScroll);
+			clearTimeout(attachUnloadTimer);
+			if (unloadListenersAttached) {
+				window.removeEventListener('beforeunload', clearSavedScroll);
+				document.removeEventListener('visibilitychange', onVisibility);
+			}
 			window.removeEventListener('popstate', onPopState);
 			topObserver.disconnect();
 			bottomObserver.disconnect();
 			toolbarObserver.disconnect();
 			stream.abort();
-			if (settleTimer) clearTimeout(settleTimer);
+			clearScrollTimers();
+			history.scrollRestoration = prevScrollRestoration;
 		};
 	});
 </script>
 
 {#snippet browse(variant: 'panel' | 'drawer')}
 	{#if variant === 'panel'}
-		<ViewerNav {stream} anthologies={data.anthologies} variant="panel" bind:sideTab bind:scroller={navScroller} onselect={(id) => void selectPost(id)} oninteract={markNavInteraction}/>
+		<ViewerNav {stream} anthologies={data.anthologies} variant="panel" bind:sideTab bind:scroller={navScroller} onselect={(id) => void selectPost(id)} oninteract={markNavInteraction} onchecknewer={() => void loadNewerTitles()}/>
 	{:else}
-		<ViewerNav {stream} anthologies={data.anthologies} variant="drawer" bind:sideTab bind:scroller={drawerScroller} onselect={(id) => void selectPost(id)} oninteract={markNavInteraction}/>
+		<ViewerNav {stream} anthologies={data.anthologies} variant="drawer" bind:sideTab bind:scroller={drawerScroller} onselect={(id) => void selectPost(id)} oninteract={markNavInteraction} onchecknewer={() => void loadNewerTitles()}/>
 	{/if}
 {/snippet}
 
-<main id="main-content" class="viewer-main" bind:this={mainEl}>
-	<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id, { instant: true })} onstep={(direction) => void stepPost(direction, true)} onclose={() => closeDrawer()}>
+<main id="main-content" class="viewer-main" class:in-series={!!series} bind:this={mainEl}>
+	<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id)} onstep={(direction) => void stepPost(direction)} onclose={() => closeDrawer()}>
 		{#snippet drawer()}{@render browse('drawer')}{/snippet}
 	</ViewerToolbar>
 
@@ -465,7 +584,8 @@
 </main>
 
 <style>
-	.viewer-main { min-height: calc(100dvh - 72px); }
+	.viewer-main { --toolbar-h: 76px; min-height: calc(100dvh - 72px); }
+	.viewer-main.in-series { --toolbar-h: 86px; }
 	.viewer-shell { width: var(--site-shell-width); margin: 0 auto; padding: 18px 0 56px; }
 
 	/* ── Notices ─────────────────────────────────────────────────── */
@@ -481,7 +601,7 @@
 	.rss-button:active { transform: translate(4px, 4px); box-shadow: none; }
 	.series-blurb {
 		margin: 0 0 14px; padding: 10px 14px; max-width: 80ch; border: 3px solid var(--rule); background: var(--paper);
-		font-size: 15px; line-height: 1.5; color: var(--ink); box-shadow: var(--zine-shadow-sm);
+		font-size: 15px; line-height: 1.5; color: var(--ink);
 	}
 	.series-blurb::before {
 		content: 'About'; margin-right: 10px; padding: 1px 6px; border: 2px solid var(--rule); background: var(--zine-cyan);
@@ -490,17 +610,17 @@
 	.stale-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
 	.stale-note a { color: var(--accent); text-decoration: underline; }
 
-	/* ── Sidebar: a paper panel; ViewerNav styles the lists inside ── */
+	/* ── Sidebar: a flat paper panel; ViewerNav styles the lists inside ── */
 	.viewer-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 16px; }
 	.viewer-grid {
-		--sidebar-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 66px) + 16px);
-		--sidebar-border: 3px solid var(--rule); --sidebar-bg: var(--paper); --sidebar-shadow: var(--zine-shadow-lg); --sidebar-scrollbar: var(--muted);
+		--sidebar-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 76px) + 16px);
+		--sidebar-border: 3px solid var(--rule); --sidebar-bg: var(--paper); --sidebar-shadow: none; --sidebar-scrollbar: var(--muted);
 	}
 
 	/* ── Stream: each post is its own paper panel ───────────────── */
 	.stream { min-width: 0; overflow-anchor: none; }
 	.stream > :global(.stream-post + .stream-post), .stream > :global(.stream-post + .post-unavailable) { margin-top: 28px; }
-	.stream-boundary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 0; font-size: 14px; color: var(--muted); }
+	.stream-boundary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; box-sizing: border-box; min-height: 72px; padding: 14px 0; font-size: 14px; color: var(--muted); }
 	.stream-boundary p { margin: 0; }
 	.stream-boundary .blog-button { min-height: 44px; }
 	.stream-end {
@@ -532,6 +652,7 @@
 		.stream > :global(.stream-post + .stream-post) { margin-top: 20px; }
 	}
 	@media (max-height: 600px) {
+		.viewer-main { --toolbar-h: 0px !important; }
 		.viewer-shell { padding-bottom: 48px; }
 	}
 </style>

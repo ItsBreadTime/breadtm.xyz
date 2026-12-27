@@ -166,13 +166,17 @@ export class ViewerStream {
 	}
 
 	/** Load bodies and join them to the contiguous reading window. */
-	async loadBodies(ids: string[], placement: 'prepend' | 'append' | 'replace') {
+	async loadBodies(ids: string[], placement: 'prepend' | 'append' | 'replace', preserveScroll = true) {
 		if (!ids.length) return;
 		await this.#fetchBodies(ids);
 		const present = ids.filter(id => this.bodies.has(id));
 		if (!present.length) return;
 		const fresh = present.filter(id => !this.windowIds.includes(id));
 		if (placement === 'prepend') {
+			if (!preserveScroll) {
+				this.windowIds = [...fresh, ...this.windowIds];
+				return;
+			}
 			// Preserve the reading position across the insertion. Anchor on the head's title,
 			// not the section box: a prepended sibling adds border+padding to the old head,
 			// shifting its content 15px inside an unchanged box.

@@ -10,7 +10,8 @@
 		sideTab = $bindable(),
 		scroller = $bindable(),
 		onselect,
-		oninteract
+		oninteract,
+		onchecknewer
 	}: {
 		stream: ViewerStream;
 		anthologies: RemoteAnthology[];
@@ -21,6 +22,8 @@
 		onselect: (id: string) => void;
 		/** A pointer, wheel or touch in the list: follow-scrolling holds off for a moment. */
 		oninteract: () => void;
+		/** Load newer titles while preserving the scroller's anchor position. */
+		onchecknewer?: () => void;
 	} = $props();
 
 	const series = $derived(stream.series);
@@ -37,7 +40,7 @@
 	<nav class="{variant}-nav side-posts" aria-label={series ? `Issues of ${series.name}` : 'Posts'} bind:this={scroller} onpointerdown={oninteract} onwheel={oninteract} ontouchstart={oninteract}>
 		<div class="nav-edge" data-nav-edge="newer" aria-hidden="true"></div>
 		{#if stream.status.newerTitles === 'loading'}<p class="nav-note" role="status">Loading newer titles…</p>
-		{:else if stream.status.newerTitles === 'failed'}<button class="nav-boundary" onclick={() => void stream.checkNewerTitles()}>Try loading newer titles again</button>{/if}
+		{:else if stream.status.newerTitles === 'failed'}<button class="nav-boundary" onclick={() => onchecknewer ? onchecknewer() : void stream.checkNewerTitles()}>Try loading newer titles again</button>{/if}
 		{#each stream.summaries as summary, i (summary.id)}
 			{#if !series && (i === 0 || monthKey(summary.publishedAt) !== monthKey(stream.summaries[i - 1].publishedAt))}
 				<h3 class="nav-month">{dateLabel(summary.publishedAt, { day: undefined, month: 'long' })}</h3>

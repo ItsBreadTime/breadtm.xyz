@@ -122,13 +122,13 @@
 </section>
 
 <style>
-	/* Jumps land the title 12px below the toolbar, which buries the previous post's
-	   15px separator strip (margin + border) beneath the toolbar. blog.css gives every
-	   h2-h4 a scene-wide 90px margin, so viewer rules carry .viewer-main to out-rank it. */
+	/* Jumps land the post card 16px below the toolbar (aligned with the sticky sidebar top),
+	   leaving a small gap above the card. blog.css gives every h2-h4 a scene-wide margin, so
+	   viewer rules carry .viewer-main to out-rank it. */
 	.stream-post {
-		scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 58px) - 2px);
-		/* A paper panel on the halftone: the body reads on plain paper. */
-		padding: 24px 30px 30px; border: 3px solid var(--rule); background: var(--paper, #fff); box-shadow: var(--zine-shadow-lg, 6px 6px 0 #000);
+		scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 76px) + 16px);
+		/* A flat paper panel on the halftone: the body reads on plain paper. */
+		padding: 24px 30px 30px; border: 3px solid var(--rule); background: var(--paper, #fff);
 	}
 	.series-sticker {
 		display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 14px;
@@ -138,7 +138,7 @@
 	a.series-sticker .sticker-name { text-decoration: underline; text-underline-offset: 4px; }
 	a.series-sticker:hover .sticker-code { transform: rotate(0deg) translate(-1px, -1px); box-shadow: var(--zine-shadow-md); }
 	a.series-sticker:hover .sticker-name { text-decoration-thickness: 2px; }
-	:global(.viewer-main) .post-head h2 { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 58px) + 12px); }
+	:global(.viewer-main) .post-head h2 { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 76px) + 16px); }
 	.post-head h2 {
 		font-size: clamp(26px, 3vw, 34px); line-height: 1.18; font-weight: 800; letter-spacing: 0;
 		color: var(--heading); margin: 0 0 6px; overflow-wrap: break-word; outline: none;
@@ -179,7 +179,7 @@
 		object-fit: contain; border: 0; box-shadow: none; cursor: default;
 	}
 	:global(.viewer-main) .stream-post .prose :global(h3), :global(.viewer-main) .stream-post .prose :global(h4),
-	:global(.viewer-main) .stream-post .prose :global(h5), :global(.viewer-main) .stream-post .prose :global(h6) { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 58px) + 12px); }
+	:global(.viewer-main) .stream-post .prose :global(h5), :global(.viewer-main) .stream-post .prose :global(h6) { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 76px) + 16px); }
 	.issue-nav {
 		display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 28px; padding-top: 18px;
 		border-top: 3px dotted var(--rule);
@@ -194,12 +194,12 @@
 	.issue-nav .issue-all { background: var(--zine-cyan); }
 	.issue-nav [rel="next"] { margin-left: auto; }
 	@media (max-width: 760px) {
-		.stream-post { padding: 16px 14px 20px; box-shadow: var(--zine-shadow-md, 4px 4px 0 #000); }
+		.stream-post { padding: 16px 14px 20px; }
 		.post-head h2 { font-size: 28px; line-height: 1.2; }
 		/* Leave room for the docked control bar and a line of text around the image. */
 		:global(.viewer-main) .stream-post .prose :global(img) { --max-h: 68dvh; }
-		/* Pre-JS fallback only: the wrapped toolbar is taller than the measured value once JS runs. */
+		/* With the bar docked at the bottom (--toolbar-h: 0px), leave a clean gap below the navbar. */
 		:global(.viewer-main) .post-head h2, .stream-post, :global(.viewer-main) .stream-post .prose :global(h3), :global(.viewer-main) .stream-post .prose :global(h4),
-		:global(.viewer-main) .stream-post .prose :global(h5), :global(.viewer-main) .stream-post .prose :global(h6) { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 112px) + 12px); }
+		:global(.viewer-main) .stream-post .prose :global(h5), :global(.viewer-main) .stream-post .prose :global(h6) { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 0px) + 12px); }
 	}
 </style>

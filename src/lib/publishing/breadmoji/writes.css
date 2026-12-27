@@ -1,8 +1,9 @@
 /* BREADMOJI WRITES · comic zine.
    Its own identity inside the site's ink language: newsprint ground with a halftone screen,
-   ink-outlined panels with hard offset shadows, and riso-style sticker labels in heavy Exo 2.
-   The zine treatment stays on the chrome (toolbar, sidebar, post headers, stickers, notices);
-   post bodies sit on plain paper so the writing reads cleanly. Light only, like the blog. */
+   flat ink-outlined panels, and riso-style sticker labels in heavy Exo 2; small offset shadows
+   stay on interactive controls and stickers. The zine treatment stays on the chrome (toolbar,
+   sidebar, post headers, stickers, notices); post bodies sit on plain paper so the writing
+   reads cleanly. Light only, like the blog. */
 .blog-scene.writes-scene {
 	--canvas: #f3ecdc;
 	--paper: #fffbf2;
