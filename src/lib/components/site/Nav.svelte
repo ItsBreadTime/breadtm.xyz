@@ -64,7 +64,7 @@
     <div class="container mx-auto flex justify-center items-center nav-row">
         <div class="flex items-center nav-inner">
             <NavItem route="/">Home</NavItem>
-            <NavItem route="/blogs" onprefetch={prefetchBlogArchive}>Blogs</NavItem>
+            <!--<NavItem route="/blogs" onprefetch={prefetchBlogArchive}>Blogs</NavItem>-->
             <NavItem route="/breadmoji-writes"><span class="sr-only">Breadmoji writes</span><span aria-hidden="true">🍞🖋️</span><span class="nav-writes-label" aria-hidden="true">Writes</span></NavItem>
             <NavItem route="/toys" onprefetch={prefetchToyCollection}>Toys</NavItem>
             <NavItem route="/stats" isLast={true}>Stats</NavItem>
