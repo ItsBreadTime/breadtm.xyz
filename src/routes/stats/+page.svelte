@@ -168,17 +168,17 @@
 		overflow-x: clip;
 	}
 	.stats-shell {
-		width: min(1340px, calc(100% - 48px));
+		width: var(--site-shell-width);
 		margin: 0 auto;
 	}
 
 	/* ---------------------------------------------------------- masthead */
-	/* Mirrors Blogs' solid masthead strip, grounded with a crisp bottom rule. */
+	/* Shared full-bleed masthead strip grounded with a crisp bottom rule. */
 	.masthead-block {
 		background: var(--cinema-masthead);
 		border-bottom: 2px solid var(--cinema-frame);
 		box-shadow: 0 4px 0 var(--outline);
-		padding: 14px 0;
+		padding: var(--site-masthead-pad-y) 0;
 	}
 	.masthead-row {
 		display: flex;
@@ -186,12 +186,12 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px 20px;
-		min-height: 54px;
+		min-height: var(--site-masthead-min-h);
 	}
 	.masthead-row h1 {
 		margin: 0;
 		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
-		font-size: clamp(32px, 3.8vw, 44px);
+		font-size: var(--site-masthead-title-size);
 		font-weight: 800;
 		line-height: 1;
 		letter-spacing: 0;
@@ -417,11 +417,6 @@
 		box-shadow: none;
 	}
 
-	@media (min-width: 1400px) {
-		.stats-shell {
-			width: 1340px;
-		}
-	}
 	@media (max-width: 1099px) {
 		.ledger {
 			grid-template-columns: minmax(0, 1fr);
@@ -435,18 +430,8 @@
 		.stats-stage {
 			--shadow: var(--site-shadow-md);
 		}
-		.stats-shell {
-			width: calc(100% - 24px);
-		}
-		.masthead-block {
-			padding: 10px 0;
-		}
 		.masthead-row {
 			gap: 8px 12px;
-			min-height: 0;
-		}
-		.masthead-row h1 {
-			font-size: 34px;
 		}
 		.creds {
 			gap: 10px;

@@ -55,8 +55,8 @@
 	{/if}
 {/snippet}
 
-<header class="viewer-toolbar" bind:this={element}>
-	<div class="toolbar-row">
+<header class="viewer-toolbar masthead-block" bind:this={element}>
+	<div class="toolbar-shell toolbar-row">
 		{#if series}
 			<div class="toolbar-name">
 				<a class="toolbar-crumb" href="/breadmoji-writes">Breadmoji writes</a>
@@ -86,50 +86,56 @@
 
 <!-- The docked phone toolbar hides its h1, so phones get the nameplate back
      in flow here; the h1 stays the accessible heading. -->
-<div class="mobile-masthead" aria-hidden="true">
-	{#if series}<a class="toolbar-crumb" href="/breadmoji-writes" tabindex="-1">Breadmoji writes</a>{/if}
-	<div class="toolbar-title">{@render nameplate()}</div>
+<div class="mobile-masthead masthead-block" aria-hidden="true">
+	<div class="toolbar-shell mobile-masthead-inner">
+		{#if series}<a class="toolbar-crumb" href="/breadmoji-writes" tabindex="-1">Breadmoji writes</a>{/if}
+		<div class="toolbar-title">{@render nameplate()}</div>
+	</div>
 </div>
 
 <style>
-	/* ── Toolbar: the masthead strip ─────────────────────────────── */
-	.viewer-toolbar {
-		position: sticky; top: var(--nav-h, 68px); z-index: 50;
-		background: var(--canvas); border-bottom: 3px solid var(--rule);
-		margin: -16px -8px 16px; padding: 0 8px;
+	/* ── Toolbar: unified full-bleed masthead strip ─────────────── */
+	.masthead-block {
+		background: var(--rule);
+		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
+		box-shadow: 0 4px 0 var(--site-outline);
+		padding: var(--site-masthead-pad-y) 0;
 	}
-	.toolbar-row { display: flex; align-items: center; gap: 16px; min-height: 66px; flex-wrap: wrap; padding: 6px 0; }
+	.viewer-toolbar {
+		position: sticky; top: var(--nav-h, 68px); z-index: 39;
+	}
+	.toolbar-shell { width: var(--site-shell-width); margin: 0 auto; }
+	.toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; min-height: var(--site-masthead-min-h); flex-wrap: wrap; }
 	.toolbar-name { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 	.toolbar-crumb {
-		font-size: 12px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase;
-		color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+		font-size: 11.5px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase;
+		color: rgb(255 251 242 / 0.72); text-decoration: underline; text-underline-offset: 3px;
 	}
-	.toolbar-crumb:hover { color: var(--heading); }
+	.toolbar-crumb:hover { color: var(--zine-yellow); }
 	.toolbar-title { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; font-size: inherit; }
 	.nameplate {
-		display: inline-block; padding: 4px 12px 3px; border: 3px solid var(--rule); background: var(--zine-yellow);
-		color: var(--heading); font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 19px; font-weight: 800;
-		line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; box-shadow: var(--zine-shadow-md);
-		transform: rotate(-1.5deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+		display: inline-block;
+		color: var(--paper); font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: var(--site-masthead-title-size); font-weight: 800;
+		line-height: 1; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 	}
-	.nameplate.series { font-size: 16px; transform: rotate(-1deg); }
+	.nameplate.series { font-size: clamp(22px, 2.8vw, 32px); }
 	.nameplate-code {
-		flex: none; padding: 3px 7px; border: 3px solid var(--rule); background: var(--zine-pink);
-		font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 15px; font-weight: 800; color: var(--heading);
-		box-shadow: var(--zine-shadow-sm); transform: rotate(2deg);
+		flex: none; padding: 4px 8px; border: 2px solid var(--site-outline); background: var(--zine-yellow);
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 13px; font-weight: 800; line-height: 1; color: var(--heading);
 	}
-	.toolbar-arrows { display: flex; gap: 10px; margin-left: auto; }
+	.toolbar-arrows { display: flex; gap: 8px; margin-left: auto; }
 	.mobile-masthead { display: none; }
+	.mobile-masthead-inner { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: var(--site-masthead-min-h); justify-content: center; }
 	/* Chunky ink buttons: they lift on hover and press flat when used. */
 	.toolbar-step, .posts-toggle, .drawer-close {
-		display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
-		border: 3px solid var(--rule); background: var(--paper); color: var(--heading); box-shadow: var(--zine-shadow-md);
-		font-size: 14px; font-weight: 750; font-family: inherit; text-decoration: none; cursor: pointer;
+		display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 6px 13px;
+		border: 2px solid var(--site-outline); background: var(--paper); color: var(--heading); box-shadow: var(--zine-shadow-sm);
+		font-size: 13.5px; font-weight: 800; font-family: inherit; text-decoration: none; cursor: pointer;
 	}
 	.toolbar-step:hover:not(:disabled), .posts-toggle:hover, .drawer-close:hover { background: var(--zine-yellow); }
-	.toolbar-step:active:not(:disabled), .drawer-close:active { transform: translate(4px, 4px); box-shadow: none; }
+	.toolbar-step:active:not(:disabled), .drawer-close:active { transform: translate(2px, 2px); box-shadow: none; }
 	/* Disabled reads as "nothing that way", not as broken: dashed, flat, still legible. */
-	.toolbar-step:disabled { border-style: dashed; background: transparent; box-shadow: none; color: var(--muted); opacity: 1; cursor: default; }
+	.toolbar-step:disabled { border-style: dashed; border-color: rgb(255 251 242 / 0.35); background: transparent; box-shadow: none; color: rgb(255 251 242 / 0.55); opacity: 1; cursor: default; }
 	.step-short { display: none; }
 	.step-key { display: none; }
 	@media (hover: hover) and (pointer: fine) and (min-width: 761px) {
@@ -142,7 +148,7 @@
 		}
 		.toolbar-step:hover:not(:disabled) .step-key { background: var(--paper); }
 		.toolbar-step:active:not(:disabled) .step-key { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--rule); }
-		.toolbar-step:disabled .step-key { border-style: dashed; background: transparent; box-shadow: none; color: var(--muted); }
+		.toolbar-step:disabled .step-key { border-style: dashed; border-color: rgb(255 251 242 / 0.35); background: transparent; box-shadow: none; color: rgb(255 251 242 / 0.55); }
 	}
 	/* The Posts drawer is a <details> so the list opens without JS; the summary is the button. */
 	.posts-drawer { display: none; }
@@ -172,8 +178,10 @@
 		   full height back, and stepping never demands a scroll back to the top. */
 		.viewer-toolbar {
 			position: fixed; top: auto; bottom: 0; left: 0; right: 0;
-			margin: 0; padding: 0 12px env(safe-area-inset-bottom, 0px);
+			margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
+			background: var(--canvas);
 			border-bottom: 0; border-top: 3px solid var(--rule);
+			box-shadow: none;
 		}
 		.toolbar-row { gap: 8px; min-height: 0; padding: 8px 0 10px; flex-wrap: nowrap; }
 		/* The document title carries the section name on mobile; the docked row is
@@ -182,22 +190,23 @@
 			position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
 			overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 		}
-		.mobile-masthead { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 4px 0 16px; }
+		.viewer-toolbar .toolbar-step:disabled { border-color: var(--rule); color: var(--muted); }
+		.mobile-masthead { display: block; }
 		.mobile-masthead .toolbar-title { max-width: 100%; }
 		.step-full { display: none; }
 		.step-short { display: inline; }
 		/* Grow 2:1 against the Posts toggle so the three buttons render equal-width
 		   (the arrows hold two buttons plus their internal gap). */
 		.toolbar-arrows { flex: 2; margin-left: 0; min-width: 0; gap: 8px; }
-		.toolbar-step { flex: 1 1 0; justify-content: center; padding: 8px 6px; white-space: nowrap; box-shadow: var(--zine-shadow-sm); }
+		.toolbar-step { flex: 1 1 0; justify-content: center; min-height: 44px; padding: 8px 6px; white-space: nowrap; box-shadow: var(--zine-shadow-sm); }
 		.posts-drawer { flex: 1 1 0; min-width: 0; }
-		.posts-toggle { width: 100%; justify-content: center; padding: 8px 6px; box-shadow: var(--zine-shadow-sm); }
+		.posts-toggle { width: 100%; justify-content: center; min-height: 44px; padding: 8px 6px; box-shadow: var(--zine-shadow-sm); }
 		/* Clear the docked control row too, so Posts stays visible as the close toggle. */
 		.drawer-panel { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 	}
 	@media (max-height: 600px) {
 		/* Static again means top-of-page in flow: restore the top-bar chrome the
 		   bottom-docked phone layout replaced. */
-		.viewer-toolbar { position: static; border-bottom: 3px solid var(--rule); border-top: 0; }
+		.viewer-toolbar { position: static; background: var(--rule); border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline); border-top: 0; box-shadow: 0 4px 0 var(--site-outline); }
 	}
 </style>

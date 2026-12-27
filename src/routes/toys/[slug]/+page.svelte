@@ -114,12 +114,11 @@
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
         gap: clamp(0.75rem, 2vw, 1rem);
-        width: calc(100% - clamp(1rem, 3vw, 3rem));
-        max-width: 90rem;
+        width: var(--site-shell-width);
         min-height: calc(100vh - 4.5rem);
         min-height: calc(100dvh - 4.5rem);
         margin: 0 auto;
-        padding: clamp(0.5rem, 2.2vw, 1.15rem);
+        padding: clamp(0.75rem, 2vw, 1.15rem) 0;
     }
 
 
@@ -134,12 +133,6 @@
         .toy-details,
         .toy-detail-shell {
             min-height: auto;
-        }
-    }
-
-    @media (max-width: 340px) {
-        .toy-detail-shell {
-            padding-inline: 0.45rem;
         }
     }
 

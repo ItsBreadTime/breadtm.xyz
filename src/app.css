@@ -103,6 +103,22 @@
 		--site-shadow-sm: 3px 3px 0 var(--site-outline);
 		--site-shadow-md: 5px 5px 0 var(--site-outline);
 		--site-shadow-lg: 7px 7px 0 var(--site-outline);
+		/* Shared page shell and masthead scale (matches Stats). */
+		--site-shell-max: 1340px;
+		--site-shell-gutter: 24px;
+		--site-shell-width: min(var(--site-shell-max), calc(100% - var(--site-shell-gutter) * 2));
+		--site-masthead-pad-y: 12px;
+		--site-masthead-min-h: 50px;
+		--site-masthead-title-size: clamp(28px, 3.4vw, 38px);
+	}
+
+	@media (max-width: 760px) {
+		:root {
+			--site-shell-gutter: 12px;
+			--site-masthead-pad-y: 10px;
+			--site-masthead-min-h: 40px;
+			--site-masthead-title-size: 28px;
+		}
 	}
 
 	html {
@@ -132,14 +148,8 @@
 
 @layer components {
 	.homepage-content {
-		width: min(calc(100% - 2rem), 1750px);
+		width: var(--site-shell-width);
 		margin-inline: auto;
-	}
-
-	@screen md {
-		.homepage-content {
-			width: min(calc(100% - 4rem), 1750px);
-		}
 	}
 
 	/* Shared navbar (id="header"): every page marks its own nav item with a soft

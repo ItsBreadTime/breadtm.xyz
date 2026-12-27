@@ -44,11 +44,5 @@
             radial-gradient(circle at 25% 25%, theme(colors.teal.300) 0%, transparent 8%),
             radial-gradient(circle at 75% 75%, theme(colors.emerald.400) 0%, transparent 8%);
         background-size: 60px 60px;
-        animation: patternMove 20s linear infinite;
-    }
-    
-    @keyframes patternMove {
-        0% { background-position: 0 0; }
-        100% { background-position: 60px 60px; }
     }
 </style>

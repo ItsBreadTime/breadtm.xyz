@@ -154,7 +154,6 @@
     style:--card-panel={theme.panel}
     style:--card-panel-ink={theme.panelInk}
     style:--card-shadow={theme.shadow}
-    style:--deal-index={Math.min(index, 11)}
 >
     <div class="poster-frame">
         <div class="poster-inner">
@@ -263,24 +262,6 @@
             transform 140ms steps(2, jump-end),
             background-color 140ms steps(1, jump-end),
             filter 140ms steps(2, jump-end);
-        /* Cards deal onto the shelf one after another (capped stagger). */
-        animation: card-deal 300ms steps(3, jump-end) backwards;
-        animation-delay: calc(var(--deal-index, 0) * 45ms);
-    }
-
-    @keyframes card-deal {
-        0% {
-            opacity: 0;
-            transform: translate(0, 0.9rem) rotate(-1.5deg) scale(0.94);
-        }
-        60% {
-            opacity: 1;
-            transform: translate(0, -0.2rem) rotate(0.5deg) scale(1.01);
-        }
-        100% {
-            opacity: 1;
-            transform: none;
-        }
     }
 
     .toy-card:focus-visible {

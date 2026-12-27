@@ -69,7 +69,6 @@
         border: 3px solid var(--toys-ink, #050308);
         border-radius: 0;
         box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
-        animation: scroll-btn-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
         transition:
             transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
             border-color 140ms ease,
@@ -87,9 +86,5 @@
             box-shadow: 4px 4px 0 var(--toys-ink, #050308);
         }
     }
-    @media (prefers-reduced-motion: reduce) { .scroll-top-btn { transition: none; animation: none; } }
-    @keyframes scroll-btn-enter {
-        from { opacity: 0; transform: translateY(16px) scale(0.9); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
-    }
+    @media (prefers-reduced-motion: reduce) { .scroll-top-btn { transition: none; } }
 </style>

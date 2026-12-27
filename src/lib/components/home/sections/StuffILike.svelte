@@ -2,8 +2,8 @@
     import Title from '../Title.svelte';
 </script>
 
-<div class="md:py-4 relative overflow-hidden" id="stuffilike">
-    <div class="stuff-content">
+<div class="py-4 relative overflow-hidden" id="stuffilike">
+    <div class="homepage-content">
         <Title style="bg-pink-200 text-2xl md:text-3xl"
             >👍 Stuff I Like
         </Title>
@@ -47,16 +47,5 @@
                 transparent 0.1em
             );
         background-size: 4.5em 4.5em;
-    }
-
-    .stuff-content {
-        width: 100%;
-        margin-inline: auto;
-    }
-
-    @media (min-width: 768px) {
-        .stuff-content {
-            width: min(100%, 1750px);
-        }
     }
 </style>

@@ -4,7 +4,7 @@
 </script>
 
 <div
-    class="py-6 md:py-8 xl:py-12 border-b-8 lg:border-8 border-black relative overflow-hidden bg-blue-500"
+    class="py-6 md:py-8 xl:py-12 relative overflow-hidden bg-blue-500"
     id="introduction"
 >
     <div class="header-grid absolute inset-0 opacity-25"></div>

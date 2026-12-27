@@ -2,264 +2,101 @@
     const { shown, total, filtered = false }: { shown: number; total: number; filtered?: boolean } = $props();
 </script>
 
-<section class="toys-hero">
-    <h1 class="hero-stamp font-accent"><span class="hero-stamp-fill">Toy Shelf</span></h1>
-    <!-- At rest the count is a quiet label; the readout plate only appears
-         while a filter or search narrows the shelf. -->
-    <div class="shelf-status" aria-live="polite" aria-atomic="true">
-        {#if filtered}
-            <div class="shelf-readout">
-                <div class="shelf-readout-fill">
-                    <span aria-hidden="true" class="tabular-nums">{shown}</span>
+<header class="toys-hero masthead-block">
+    <div class="toys-masthead-row">
+        <h1>Toy Shelf</h1>
+        <div class="shelf-status" aria-live="polite" aria-atomic="true">
+            {#if filtered}
+                <span class="shelf-tally is-filtered">
+                    <b aria-hidden="true" class="tabular-nums">{shown}</b>
                     <span aria-hidden="true">/ {total}</span>
                     <span class="sr-only">{shown} of {total} toys shown</span>
-                </div>
-            </div>
-        {:else}
-            <p class="shelf-count"><span class="tabular-nums">{total}</span> {total === 1 ? 'toy' : 'toys'}</p>
-        {/if}
+                </span>
+            {:else}
+                <span class="shelf-tally">
+                    <b class="tabular-nums">{total}</b>
+                    <span>{total === 1 ? 'toy' : 'toys'}</span>
+                </span>
+            {/if}
+        </div>
     </div>
-</section>
+</header>
 
 <style>
-    .toys-hero {
+    .masthead-block {
+        background: color-mix(in srgb, var(--page-field-deep), #050308 58%);
+        border-bottom: 2px solid color-mix(in srgb, var(--accent, #ff4f9a), var(--toys-ink, #050308) 55%);
+        box-shadow: 0 4px 0 var(--toys-ink, #050308);
+        padding: var(--site-masthead-pad-y) 0;
+    }
+
+    .toys-masthead-row {
+        width: var(--site-shell-width);
+        margin: 0 auto;
         display: flex;
-        align-items: end;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: clamp(0.9rem, 2.6vw, 1.9rem) 0 clamp(0.75rem, 1.8vw, 1.1rem);
+        gap: 10px 20px;
+        min-height: var(--site-masthead-min-h);
     }
 
-    /* The stamp: an ink plate with a chamfered corner and a hard offset. */
-    .hero-stamp {
-        display: block;
-        transform-origin: 30% 60%;
-        /* Limited animation: the stamp slams down in a few held frames
-           (stepped, like animating on twos) instead of a smooth ease. */
-        animation: stamp-slam 420ms steps(2, jump-end) backwards;
+    .toys-masthead-row h1 {
         margin: 0;
-        padding: var(--toys-bw-xl, 5px);
-        background: var(--toys-ink, #050308);
-        clip-path: polygon(
-            0 0,
-            calc(100% - var(--toys-cut, 14px)) 0,
-            100% var(--toys-cut, 14px),
-            100% 100%,
-            0 100%
-        );
-        /* Sticker offset: accent under-stroke, then the hard ink offset. */
-        filter:
-            drop-shadow(3px 3px 0 var(--accent, #ff4f9a))
-            drop-shadow(var(--toys-shadow-lg, 7px 7px 0 #050308));
-    }
-
-    .hero-stamp-fill {
-        position: relative;
-        display: inline-block;
-        padding: 0.14em 0.24em calc(0.12em + 0.1em);
-        color: var(--accent-ink);
-        background: var(--accent);
-        clip-path: polygon(
-            0 0,
-            calc(100% - max(var(--toys-cut, 14px) - var(--toys-bw-xl, 5px), 0px)) 0,
-            100% max(var(--toys-cut, 14px) - var(--toys-bw-xl, 5px), 0px),
-            100% 100%,
-            0 100%
-        );
-        font-size: clamp(2.1rem, 6.2vw, 4.6rem);
-        font-weight: 900;
-        line-height: 0.92;
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        font-size: var(--site-masthead-title-size);
+        font-weight: 800;
+        line-height: 1;
         letter-spacing: 0;
-        text-wrap: balance;
-        /* Cel title shade: hard offset of darkened accent behind the letters. */
-        text-shadow: 0.06em 0.06em 0 color-mix(in srgb, var(--accent), var(--toys-ink, #050308) 45%);
-    }
-
-    /* Specular strip: flat light edge along the top of the stamp. */
-    .hero-stamp-fill::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto;
-        height: var(--toys-spec-h, 3px);
-        background: var(--toys-spec, color-mix(in srgb, #ffffff 35%, transparent));
-        pointer-events: none;
-    }
-
-    /* Shade band along the stamp's bottom edge: darkened accent, halftone dots. */
-    .hero-stamp-fill::after {
-        content: "";
-        position: absolute;
-        inset: auto 0 0;
-        height: 0.1em;
-        background-color: color-mix(in srgb, var(--accent), var(--toys-ink, #050308) 22%);
-        background-image: var(--toys-halftone);
-        background-size: var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px);
-        pointer-events: none;
+        color: var(--ink, #fff7f8);
     }
 
     .shelf-status {
         flex: 0 0 auto;
     }
 
-    .shelf-count {
-        margin: 0;
-        padding-bottom: 0.2rem;
-        color: var(--muted, #eaf5ff);
-        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
-        font-size: 0.95rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        line-height: 1.4;
-        text-transform: uppercase;
-        /* Same cel offset as the title, one size down. */
-        text-shadow: 2px 2px 0 var(--toys-ink, #050308);
-    }
-
-    .shelf-count span {
-        color: var(--accent, #ff4f9a);
-        font-size: 1.35em;
-    }
-
-    @keyframes stamp-slam {
-        0% {
-            opacity: 0;
-            transform: translate(-0.4rem, -0.8rem) scale(1.22) rotate(-4deg);
-        }
-        45% {
-            opacity: 1;
-            transform: translate(0, 0.1rem) scale(0.95) rotate(1deg);
-        }
-        75% {
-            transform: scale(1.03) rotate(-0.5deg);
-        }
-        100% {
-            opacity: 1;
-            transform: none;
-        }
-    }
-
-    @keyframes readout-pop {
-        0% {
-            transform: scale(0.8);
-        }
-        50% {
-            transform: scale(1.08);
-        }
-        100% {
-            transform: none;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .hero-stamp,
-        .shelf-readout {
-            animation: none;
-        }
-    }
-
-    .shelf-readout {
-        padding: var(--toys-bw-lg, 4px);
-        background: var(--toys-ink, #050308);
-        clip-path: polygon(
-            0 0,
-            calc(100% - var(--toys-cut, 14px)) 0,
-            100% var(--toys-cut, 14px),
-            100% 100%,
-            0 100%
-        );
-        /* Sticker offset: accent under-stroke, then the hard ink offset. */
-        filter:
-            drop-shadow(2px 2px 0 var(--accent, #ff4f9a))
-            drop-shadow(var(--toys-shadow-md, 5px 5px 0 #050308));
-        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
-        font-weight: 800;
-        animation: readout-pop 240ms steps(2, jump-end) backwards;
-    }
-
-    .shelf-readout-fill {
-        position: relative;
+    .shelf-tally {
         display: inline-flex;
-        align-items: baseline;
-        gap: 0.28rem;
-        padding: 0.42rem 0.62rem;
-        color: var(--ink);
-        background: color-mix(in srgb, var(--page-field-deep), #050308 18%);
-        clip-path: polygon(
-            0 0,
-            calc(100% - max(var(--toys-cut, 14px) - var(--toys-bw-lg, 4px), 0px)) 0,
-            100% max(var(--toys-cut, 14px) - var(--toys-bw-lg, 4px), 0px),
-            100% 100%,
-            0 100%
-        );
-    }
-
-    /* Shade wedge: flat darker triangle, bottom-right, halftone-dotted. */
-    .shelf-readout-fill::after {
-        content: "";
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        width: 2.6rem;
-        height: 1.5rem;
-        background-color: color-mix(in srgb, var(--page-field-deep), #050308 calc(18% + var(--toys-shade-mix, 22%)));
-        background-image: var(--toys-halftone);
-        background-size: var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px);
-        clip-path: polygon(100% 0, 100% 100%, 0 100%);
-        pointer-events: none;
-    }
-
-    .shelf-readout-fill > span {
-        position: relative;
-        z-index: 1;
-    }
-
-    .shelf-readout-fill span:first-child {
-        font-size: clamp(1.15rem, 3vw, 1.65rem);
+        align-items: center;
+        gap: 7px;
+        height: 36px;
+        padding: 0 12px;
+        border: 2px solid color-mix(in srgb, var(--accent, #ff4f9a), var(--toys-ink, #050308) 45%);
+        background: color-mix(in srgb, var(--page-field), #050308 35%);
+        color: var(--muted, #eaf5ff);
+        box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
+        font-family: CommitMono, monospace;
+        font-size: 12px;
+        font-weight: 700;
         line-height: 1;
+        font-variant-numeric: tabular-nums;
     }
 
-    .shelf-readout-fill span:nth-child(2) {
-        font-size: 0.78rem;
+    .shelf-tally.is-filtered {
+        border-color: var(--accent, #ff4f9a);
     }
 
-    @media (max-width: 720px) {
-        .toys-hero {
-            align-items: center;
-            gap: 0.65rem;
-            padding: 0.65rem 0 0.5rem;
-        }
-
-        .hero-stamp {
-            filter:
-                drop-shadow(2px 2px 0 var(--accent, #ff4f9a))
-                drop-shadow(4px 4px 0 #050308);
-        }
-
-        .hero-stamp-fill {
-            font-size: clamp(1.9rem, 10vw, 2.55rem);
-            white-space: nowrap;
-        }
-
-        .shelf-readout {
-            filter: drop-shadow(3px 3px 0 #050308);
-        }
-
-        .shelf-readout-fill {
-            padding: 0.38rem 0.55rem;
-        }
-
-        .shelf-readout-fill span:first-child {
-            font-size: 1.05rem;
-        }
-
-        .shelf-readout-fill span:nth-child(2) {
-            font-size: 0.875rem;
-        }
+    .shelf-tally b {
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--accent, #ff4f9a);
     }
 
-    @media (min-width: 48rem) and (max-width: 99.999rem) {
-        .hero-stamp-fill {
-            font-size: clamp(2.5rem, 5.5vw, 3.75rem);
+    @media (max-width: 760px) {
+        .toys-masthead-row {
+            gap: 8px 12px;
+        }
+
+        .shelf-tally {
+            height: 34px;
+            padding: 0 10px;
+            font-size: 11px;
+        }
+
+        .shelf-tally b {
+            font-size: 14px;
         }
     }
 </style>

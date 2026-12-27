@@ -19,6 +19,6 @@
 </script>
 <svelte:head><link rel="alternate" type="application/rss+xml" title="Bread's blog" href="/blogs/rss.xml"/></svelte:head>
 <div class="blog-scene blogs-scene" {@attach smoothHashLinks} data-theme="light" data-sveltekit-preload-data="off" data-sveltekit-preload-code="off" bind:this={scene}>
-	<div class="site-navigation"><Nav accent="#5ca9ff"/></div>
+	<div class="site-navigation"><Nav accent="#6366f1"/></div>
 	{@render children()}
 </div>

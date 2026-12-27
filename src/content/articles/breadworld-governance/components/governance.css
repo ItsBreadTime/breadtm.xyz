@@ -170,10 +170,8 @@
 }
 @media (prefers-reduced-motion:no-preference) {
 	.blog-scene :is(.gov .gov-button, .gov-copy) { transition:transform 110ms ease-out, box-shadow 110ms ease-out, background-color 110ms, opacity 110ms; }
-	.blog-scene .gov-sheet[open] { animation:gov-sheet-in 160ms ease-out; }
 	.blog-scene :is(.gov-tabs a, .gov-side .article-contents a) { transition:background-color 110ms ease-out; }
 }
-@keyframes gov-sheet-in { from { transform:translateY(16px); opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .blog-scene :is(.gov .gov-button, .gov-copy) { transform:none !important; } }
 @media (max-width:1000px) {
 	.blog-scene .gov-layout { grid-template-columns:236px minmax(0,1fr); gap:28px; }

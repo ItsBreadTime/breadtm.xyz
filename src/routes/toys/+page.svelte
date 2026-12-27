@@ -84,8 +84,8 @@
             its title-stamp pink; detail pages switch to the toy's faction. -->
         <Nav accent={mixedTheme.chromeAccent} />
         <main class="toys-gallery pb-10 sm:pb-16" id="main-content">
-            <div class="toys-shell w-full mx-auto px-3 sm:px-5 lg:px-8" class:has-banner={hasBanner}>
-                <ToyShelfHero shown={filteredToys.length} total={toys.length} filtered={isFiltered} />
+            <ToyShelfHero shown={filteredToys.length} total={toys.length} filtered={isFiltered} />
+            <div class="toys-shell" class:has-banner={hasBanner}>
                 {#if hasBanner}
                     <ToyBanner />
                 {/if}
@@ -151,77 +151,45 @@
     }
 
     .toys-shell {
-        max-width: 90rem;
-    }
-
-    .shelf-main {
-        min-width: 0;
-    }
-
-    /* The title always leads; below 64rem a banner (when one is configured)
-       sits between the title and the controls as a slim strip. */
-    .toys-shell {
+        width: var(--site-shell-width);
+        margin: 0 auto;
+        padding-top: 18px;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
-            "hero"
             "banner"
             "shelf";
     }
 
-    .toys-shell > :global(.toys-hero) {
-        grid-area: hero;
+    .shelf-main {
+        min-width: 0;
+        grid-area: shelf;
     }
 
     .toys-shell > :global(.toy-banner) {
         grid-area: banner;
     }
 
-    .shelf-main {
-        grid-area: shelf;
-    }
-
-    /* ≥64rem: banner becomes a vertical rail left of the title and shelf. */
+    /* ≥64rem: banner becomes a vertical rail left of the shelf. */
     @media (min-width: 64rem) {
         .toys-shell.has-banner {
             grid-template-columns: clamp(12rem, 15vw, 17rem) minmax(0, 1fr);
-            grid-template-areas:
-                "banner hero"
-                "banner shelf";
-            grid-template-rows: auto 1fr;
+            grid-template-areas: "banner shelf";
+            grid-template-rows: 1fr;
             column-gap: clamp(1rem, 2vw, 1.5rem);
             align-items: start;
+        }
+    }
+
+    @media (max-width: 760px) {
+        .toys-shell {
+            padding-top: 12px;
         }
     }
 
     @media (max-width: 720px) {
         #toys-page {
             background-size: 3rem 3rem, 3rem 3rem;
-        }
-    }
-
-    @media (max-width: 47.999rem) {
-        .toys-shell {
-            width: min(calc(100% - 0.5rem), 42rem);
-            padding-inline: 0.25rem;
-        }
-    }
-
-    @media (min-width: 48rem) and (max-width: 63.999rem) {
-        .toys-shell {
-            max-width: 60rem;
-        }
-    }
-
-    @media (min-width: 64rem) and (max-width: 89.999rem) {
-        .toys-shell {
-            max-width: 72rem;
-        }
-    }
-
-    @media (min-width: 80rem) and (max-width: 99.999rem) {
-        .toys-shell {
-            max-width: 76rem;
         }
     }
 

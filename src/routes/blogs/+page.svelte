@@ -479,7 +479,7 @@
 	}
 	/* Standardized width matching Stats' .stats-shell (1340px). */
 	.journal-shell {
-		width: min(1340px, calc(100% - 48px));
+		width: var(--site-shell-width);
 		margin: 0 auto;
 	}
 
@@ -487,7 +487,8 @@
 	.masthead-block {
 		background: var(--masthead);
 		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
-		padding: 10px 0;
+		box-shadow: 0 4px 0 var(--site-outline);
+		padding: var(--site-masthead-pad-y) 0;
 	}
 	.masthead-row {
 		display: flex;
@@ -495,12 +496,12 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px 20px;
-		min-height: 44px;
+		min-height: var(--site-masthead-min-h);
 	}
 	.masthead-row h1 {
 		margin: 0;
 		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
-		font-size: clamp(26px, 3vw, 34px);
+		font-size: var(--site-masthead-title-size);
 		font-weight: 800;
 		line-height: 1;
 		letter-spacing: 0;
@@ -1189,12 +1190,6 @@
 		}
 	}
 
-	@media (min-width: 1400px) {
-		.journal-shell {
-			width: 1340px;
-		}
-	}
-
 	@media (max-width: 900px) {
 		.feature.has-cover .feature-body {
 			grid-template-columns: minmax(0, 1fr);
@@ -1210,18 +1205,8 @@
 	}
 
 	@media (max-width: 760px) {
-		.journal-shell {
-			width: calc(100% - 24px);
-		}
-		.masthead-block {
-			padding: 9px 0;
-		}
 		.masthead-row {
 			gap: 8px 12px;
-			min-height: 0;
-		}
-		.masthead-row h1 {
-			font-size: 28px;
 		}
 		.entry-tally {
 			height: 34px;

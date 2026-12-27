@@ -410,11 +410,11 @@
 {/snippet}
 
 <main id="main-content" class="viewer-main" bind:this={mainEl}>
-	<div class="viewer-shell">
-		<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id, { instant: true })} onstep={(direction) => void stepPost(direction, true)} onclose={() => closeDrawer()}>
-			{#snippet drawer()}{@render browse('drawer')}{/snippet}
-		</ViewerToolbar>
+	<ViewerToolbar {stream} bind:drawerOpen bind:element={toolbarEl} onselect={(id) => void selectPost(id, { instant: true })} onstep={(direction) => void stepPost(direction, true)} onclose={() => closeDrawer()}>
+		{#snippet drawer()}{@render browse('drawer')}{/snippet}
+	</ViewerToolbar>
 
+	<div class="viewer-shell">
 		<div class="notice-row">
 			<ContentDisclaimer/>
 			<a class="rss-button" href={RSS_URL} target="_blank" rel="noreferrer" aria-label="Subscribe to the Breadmoji writes RSS feed"><Icon name="rss" size={17}/><span class="rss-label">RSS</span></a>
@@ -466,7 +466,7 @@
 
 <style>
 	.viewer-main { min-height: calc(100dvh - 72px); }
-	.viewer-shell { width: min(1280px, calc(100% - 64px)); margin: 0 auto; padding: 16px 0 56px; }
+	.viewer-shell { width: var(--site-shell-width); margin: 0 auto; padding: 18px 0 56px; }
 
 	/* ── Notices ─────────────────────────────────────────────────── */
 	.notice-row { display: flex; align-items: stretch; gap: 12px; margin: 0 0 14px; }
@@ -520,7 +520,7 @@
 	}
 	@media (max-width: 760px) {
 		.viewer-shell {
-			width: calc(100% - 24px); padding-top: 10px;
+			padding-top: 12px;
 			/* Keep the stream's tail clear of the docked control bar. */
 			padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 		}
