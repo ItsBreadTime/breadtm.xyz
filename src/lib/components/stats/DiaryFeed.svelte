@@ -1,13 +1,20 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Icon from '$lib/publishing/Icon.svelte';
-	import { dateLabel, monthKey } from '$lib/publishing/model';
+	import PosterThumb from './PosterThumb.svelte';
 	import {
-		credsLabel,
-		pagerItems,
+		KIND_META,
+		diaryCardDate,
+		diaryFullDate,
+		diaryGroupKey,
+		diaryGroupMeta,
+		diaryRepeatBadge,
 		ratingStars,
 		statsHref,
+		type DiaryGroupMeta,
+		type DiaryRepeatBadge,
 		type KindFilter,
+		type MediaKind,
 		type MediaLog,
 		type TimePreset
 	} from '$lib/stats/newsspeak';
@@ -15,42 +22,36 @@
 	let {
 		initialEntries,
 		initialNext,
-		page = 1,
-		pages = 1,
+		cursor = null,
 		kind,
-		preset
+		preset,
+		monthCounts = {}
 	}: {
 		initialEntries: MediaLog[];
 		initialNext: string | null;
-		/** This page's number and the slice's page count: without JS the diary is a numbered list. */
-		page?: number;
-		pages?: number;
+		/** Present when the reader landed directly on a cursor page (the no-JS path). */
+		cursor?: string | null;
 		kind: KindFilter;
 		preset: TimePreset;
+		/** Total dated entries per YYYY-MM month in the active filter slice. */
+		monthCounts?: Record<string, number>;
 	} = $props();
 
-	// svelte-ignore state_referenced_locally
-	let entries = $state<MediaLog[]>(initialEntries);
-	// svelte-ignore state_referenced_locally
-	let next = $state<string | null>(initialNext);
+	const kindColorMap: Record<MediaKind, string> = Object.fromEntries(
+		KIND_META.map((meta) => [meta.key, meta.fill])
+	) as Record<MediaKind, string>;
+
+	let extraEntries = $state<MediaLog[]>([]);
+	let loadedNext = $state<string | null | undefined>(undefined);
+	const entries = $derived([...initialEntries, ...extraEntries]);
+	const next = $derived(loadedNext === undefined ? initialNext : loadedNext);
+
 	let loading = $state(false);
 	let failure = $state('');
 	let announcement = $state('');
 	let sentinel = $state<HTMLDivElement>();
 	let controller: AbortController | undefined;
-
-	// Filter/nav changes reset the feed to the fresh SSR page.
-	$effect(() => {
-		controller?.abort();
-		entries = initialEntries;
-		next = initialNext;
-		failure = '';
-		announcement = '';
-		prefetched = undefined;
-		// Once the page settles, fetch the next page so the first "more" is instant.
-		const timer = setTimeout(() => prefetch(next), 300);
-		return () => clearTimeout(timer);
-	});
+	let prefetchController: AbortController | undefined;
 
 	function kindLabel(entry: MediaLog): string {
 		if (entry.kind === 'movie') return 'Movie';
@@ -58,39 +59,100 @@
 		return entry.season_number !== null ? `Show · S${entry.season_number}` : 'Show';
 	}
 
-	// Only the user's own context tags show (theater, imax, …), raw and
-	// unmixed and unnormalized: genre chips arrive mixed into the tags array and would just
-	// duplicate the ledger's genre data.
-	function userTags(entry: MediaLog): string[] {
-		const genres = new Set((entry.genres ?? []).map((genre) => genre.toLocaleLowerCase()));
-		return entry.tags.filter((tag) => !genres.has(tag.toLocaleLowerCase()));
+	function entryTitleAttr(entry: MediaLog, fullDate: string): string {
+		const parts = [entry.title];
+		if (entry.year) parts[0] += ` (${entry.year})`;
+		if (entry.author) parts.push(`${entry.kind === 'movie' ? 'dir.' : 'by'} ${entry.author}`);
+		parts.push(`${kindLabel(entry)} · ${fullDate}`);
+		return parts.join(' — ');
 	}
 
-	function monogram(title: string): string {
-		return (title.trim()[0] ?? '?').toUpperCase();
+	interface DiaryCardItem {
+		entry: MediaLog;
+		index: number;
+		art: string | null;
+		badge: DiaryRepeatBadge | null;
+		cardDate: string | null;
+		fullDate: string;
+		titleAttr: string;
 	}
+
+	interface DiaryGroup {
+		meta: DiaryGroupMeta;
+		tally: number | undefined;
+		items: DiaryCardItem[];
+	}
+
+	// Pre-group entries and pre-compute formatting once per entry so the template
+	// doesn't re-run date/group helpers multiple times per render.
+	const diaryGroups = $derived.by<DiaryGroup[]>(() => {
+		const groups: DiaryGroup[] = [];
+		let i = 0;
+		while (i < entries.length) {
+			const key = diaryGroupKey(entries[i]);
+			let j = i + 1;
+			while (j < entries.length && diaryGroupKey(entries[j]) === key) j++;
+			const meta = diaryGroupMeta(entries[i]);
+			let tally: number | undefined;
+			if (meta.kind === 'month') {
+				tally = monthCounts[meta.monthKey] ?? (j < entries.length || !next ? j - i : undefined);
+			} else if ((j < entries.length || !next) && !(i === 0 && cursor)) {
+				tally = j - i;
+			}
+			const items: DiaryCardItem[] = [];
+			for (let k = i; k < j; k++) {
+				const entry = entries[k];
+				const fullDate = diaryFullDate(entry);
+				items.push({
+					entry,
+					index: k,
+					art: entry.poster_url ?? entry.cover_url,
+					badge: diaryRepeatBadge(entry),
+					cardDate: diaryCardDate(entry),
+					fullDate,
+					titleAttr: entryTitleAttr(entry, fullDate)
+				});
+			}
+			groups.push({ meta, tally, items });
+			i = j;
+		}
+		return groups;
+	});
 
 	type Page = { entries: MediaLog[]; next: string | null };
-	// The page after the one on screen, requested ahead of the reader so "more" lands at once.
 	let prefetched: { cursor: string; page: Promise<Page> } | undefined;
 
-	function fetchPage(cursor: string, signal?: AbortSignal): Promise<Page> {
+	async function fetchPage(pageCursor: string, signal?: AbortSignal): Promise<Page> {
 		const params = new URLSearchParams();
 		if (kind !== 'all') params.set('kind', kind);
 		if (preset !== 'all') params.set('t', preset);
-		params.set('cursor', cursor);
-		return fetch(`/stats/diary?${params}`, { signal }).then((response) => {
-			if (!response.ok) throw new Error('More entries could not be loaded.');
-			return response.json();
-		});
+		params.set('cursor', pageCursor);
+		const response = await fetch(`/stats/diary?${params}`, { signal });
+		if (!response.ok) throw new Error('More entries could not be loaded.');
+		const data: unknown = await response.json();
+		if (
+			typeof data !== 'object' ||
+			data === null ||
+			!Array.isArray((data as Page).entries)
+		) {
+			throw new Error('More entries could not be loaded.');
+		}
+		return {
+			entries: (data as Page).entries,
+			next: typeof (data as Page).next === 'string' ? (data as Page).next : null
+		};
 	}
 
-	function prefetch(cursor: string | null) {
-		if (!cursor || prefetched?.cursor === cursor) return;
-		const page = fetchPage(cursor);
-		// A failed prefetch is forgotten; the real load retries and reports it.
-		page.catch(() => { if (prefetched?.page === page) prefetched = undefined; });
-		prefetched = { cursor, page };
+	function prefetch(pageCursor: string | null) {
+		if (!pageCursor || prefetched?.cursor === pageCursor) return;
+		prefetchController?.abort();
+		const req = new AbortController();
+		prefetchController = req;
+		const page = fetchPage(pageCursor, req.signal);
+		page.catch(() => {
+			if (prefetched?.page === page) prefetched = undefined;
+		});
+		prefetched = { cursor: pageCursor, page };
 	}
 
 	async function loadMore() {
@@ -101,20 +163,25 @@
 		loading = true;
 		failure = '';
 		try {
-			const cursor = next;
-			const ahead = prefetched?.cursor === cursor ? prefetched.page : undefined;
-			const batch = await (ahead ?? fetchPage(cursor, request.signal)).catch(() => fetchPage(cursor, request.signal));
+			const pageCursor = next;
+			const ahead = prefetched?.cursor === pageCursor ? prefetched.page : undefined;
+			const batch = ahead
+				? await ahead.catch(() => fetchPage(pageCursor, request.signal))
+				: await fetchPage(pageCursor, request.signal);
 			if (request.signal.aborted) return;
 			const existing = new Set(entries.map((entry) => entry.id));
 			const extra = batch.entries.filter((entry) => !existing.has(entry.id));
-			entries = [...entries, ...extra];
-			next = batch.next;
-			announcement = `${extra.length} more entries loaded.`;
-			prefetch(next);
-			// The observer only reports crossings: on a tall screen the sentinel can
-			// still be in range after a batch, so keep going until it is pushed away.
+			extraEntries = [...extraEntries, ...extra];
+			loadedNext = batch.next;
+			announcement = `${extra.length} more ${extra.length === 1 ? 'entry' : 'entries'} loaded.`;
+			prefetch(batch.next);
 			await tick();
-			if (controller === request && sentinel && sentinel.getBoundingClientRect().top < window.innerHeight + 500) {
+			if (
+				extra.length > 0 &&
+				controller === request &&
+				sentinel &&
+				sentinel.getBoundingClientRect().top < window.innerHeight + 500
+			) {
 				loading = false;
 				void loadMore();
 			}
@@ -125,12 +192,13 @@
 		}
 	}
 
-	// Without JS the diary pages with a numbered pager; with it, entries append below instead.
 	let enhanced = $state(false);
-
 	let bottomArmed = true;
+
 	onMount(() => {
 		enhanced = true;
+		bottomArmed = true;
+		const prefetchTimer = setTimeout(() => prefetch(next), 300);
 		const observer = new IntersectionObserver(
 			(records) => {
 				for (const record of records) {
@@ -145,103 +213,103 @@
 		);
 		if (sentinel) observer.observe(sentinel);
 		return () => {
+			clearTimeout(prefetchTimer);
 			observer.disconnect();
 			controller?.abort();
+			prefetchController?.abort();
 		};
 	});
 </script>
 
-{#snippet pager(place: 'top' | 'bottom')}
-	<nav class="diary-pager" aria-label="Diary pages{place === 'top' ? '' : ', bottom'}">
-		{#if page > 1}
-			<a class="pager-step" href="{statsHref(kind, preset, page - 1)}#stats-diary" rel="prev">← Previous</a>
-		{:else}
-			<span class="pager-step" aria-disabled="true">← Previous</span>
-		{/if}
-		<ol class="pager-pages">
-			{#each pagerItems(page, pages) as item, index (index)}
-				{#if item === 'gap'}
-					<li class="pager-gap" aria-hidden="true">…</li>
-				{:else}
-					<li>
-						<a
-							class="pager-page"
-							href="{statsHref(kind, preset, item)}#stats-diary"
-							aria-current={item === page ? 'page' : undefined}
-							aria-label="Page {item}">{item}</a
-						>
-					</li>
-				{/if}
-			{/each}
-		</ol>
-		{#if page < pages}
-			<a class="pager-step" href="{statsHref(kind, preset, page + 1)}#stats-diary" rel="next">Next →</a>
-		{:else}
-			<span class="pager-step" aria-disabled="true">Next →</span>
-		{/if}
+{#if cursor}
+	<nav class="diary-pager top" aria-label="Diary navigation">
+		<a class="pager-step" href="{statsHref(kind, preset)}#stats-diary">← Latest entries</a>
 	</nav>
-{/snippet}
+{/if}
 
-<!-- Landing past page 1, the pager stays on top even with JS: it is the way back to the start. -->
-{#if pages > 1 && page > 1}{@render pager('top')}{/if}
 <div class="diary" aria-busy={loading}>
-	{#each entries as entry, index (entry.id)}
-		{@const art = entry.poster_url ?? entry.cover_url}
-		{#if index === 0 || monthKey(entry.consumed_at) !== monthKey(entries[index - 1].consumed_at)}
-			<h3 class="month-heading">{dateLabel(entry.consumed_at, { day: undefined, month: 'long' })}</h3>
-		{/if}
-		<article class="diary-card">
-			<div class="diary-poster">
-				{#if art}
-					<!-- Links to the full art; the stats page upgrades it to the lightbox. -->
-					<a class="diary-poster-link" href={art} target="_blank" rel="noreferrer" data-poster={entry.title} aria-label="View {entry.title} art">
-						<span class="diary-monogram" aria-hidden="true">{monogram(entry.title)}</span>
-						<img
-							src={art}
-							alt=""
-							loading={index < 4 ? 'eager' : 'lazy'}
-							decoding="async"
-							referrerpolicy="no-referrer"
-							onerror={(event) => {
-								event.currentTarget.parentElement?.removeAttribute('href');
-								event.currentTarget.remove();
-							}}
-						/>
-					</a>
+	{#each diaryGroups as group (group.meta.key)}
+		<div class="period-tile" class:is-fuzzy={group.meta.kind === 'year'} class:is-unknown={group.meta.kind === 'unknown'}>
+			<div class="period-rule" aria-hidden="true"></div>
+			<div class="period-body">
+				{#if group.meta.kind === 'month'}
+					<h3 class="period-heading">
+						<span class="sr-only"
+							>{group.meta.monthLong} {group.meta.year}{#if group.tally} ({group.tally} {group.tally === 1 ? 'entry' : 'entries'}){/if}</span
+						>
+						<span class="period-month" aria-hidden="true">{group.meta.monthShort}</span>
+						<span class="period-year" aria-hidden="true">{group.meta.year}</span>
+					</h3>
+				{:else if group.meta.kind === 'year'}
+					<h3 class="period-heading">
+						<span class="sr-only"
+							>Sometime in {group.meta.year}{#if group.tally} ({group.tally} {group.tally === 1 ? 'entry' : 'entries'}){/if}</span
+						>
+						<span class="period-prefix" aria-hidden="true">Sometime in</span>
+						<span class="period-fuzzy-year" aria-hidden="true">{group.meta.year}</span>
+					</h3>
 				{:else}
-					<span class="diary-monogram" aria-hidden="true">{monogram(entry.title)}</span>
+					<h3 class="period-heading">
+						<span class="sr-only"
+							>Date unknown{#if group.tally} ({group.tally} {group.tally === 1 ? 'entry' : 'entries'}){/if}</span
+						>
+						<span class="period-unknown" aria-hidden="true">Date<br />unknown</span>
+					</h3>
 				{/if}
 			</div>
-			<div class="diary-info">
-				<h4>
-					{entry.title}{#if entry.year}&nbsp;<span class="entry-year">{entry.year}</span>{/if}
-				</h4>
-				{#if entry.author}
-					<p class="diary-creator">{entry.kind === 'movie' ? 'dir.' : 'by'} {entry.author}</p>
-				{/if}
-				<p class="diary-sub">
-					{kindLabel(entry)} · {dateLabel(entry.consumed_at)}
-				</p>
-				{#if entry.rating !== null || entry.rewatch}
-					<p class="diary-rating">
-						{#if entry.rating !== null}<span class="diary-stars" aria-label="Rated {entry.rating} out of 5">{ratingStars(entry.rating)}</span>{/if}
-						{#if entry.rewatch}<span class="entry-rewatch"><Icon name="repeat" size={12} />{entry.kind === 'book' ? 'Reread' : 'Rewatch'}</span>{/if}
-					</p>
-				{/if}
-				<!-- Tags and creds share a footer pinned to the card bottom, so they
-					 line up across a row whatever the title length. -->
-				<div class="diary-foot">
-					{#if userTags(entry).length}
-						<ul class="diary-tags" aria-label="Tags">
-							{#each userTags(entry) as tag (tag)}
-								<li class="entry-tag">{tag}</li>
-							{/each}
-						</ul>
-					{/if}
-					<p class="diary-creds" class:negative={entry.creds_delta < 0} aria-label="{entry.creds_delta} creds">{credsLabel(entry.creds_delta)}</p>
+			{#if group.tally}
+				<div class="period-foot" aria-hidden="true">
+					<span>{group.tally} {group.tally === 1 ? 'entry' : 'entries'}</span>
 				</div>
-			</div>
-		</article>
+			{/if}
+		</div>
+		{#each group.items as item (item.entry.id)}
+			{@const entry = item.entry}
+			<article class="diary-card" style:--kind-fill={kindColorMap[entry.kind]} title={item.titleAttr}>
+				<div class="diary-stripe" aria-hidden="true"></div>
+				<div class="diary-poster">
+					<PosterThumb
+						url={item.art}
+						title={entry.title}
+						fluid
+						loading={item.index < 6 ? 'eager' : 'lazy'}
+					/>
+				</div>
+				<div class="diary-info">
+					<h4>
+						{entry.title}{#if entry.year}&nbsp;<span class="entry-year">{entry.year}</span>{/if}
+					</h4>
+					<p class="sr-only">
+						{kindLabel(entry)}{#if entry.author}, {entry.kind === 'movie' ? 'directed by' : 'by'} {entry.author}{/if}, {item.fullDate}
+					</p>
+					{#if (entry.kind === 'show' && entry.season_number !== null) || entry.rating !== null || item.badge || entry.dnf || item.cardDate}
+						<div class="diary-meta-row">
+							<span class="diary-eval">
+								{#if entry.kind === 'show' && entry.season_number !== null}
+									<span class="entry-season" aria-hidden="true">S{entry.season_number}</span>
+								{/if}
+								{#if entry.rating !== null}
+									<span class="diary-stars" aria-label="Rated {entry.rating} out of 5">{ratingStars(entry.rating)}</span>
+								{/if}
+								{#if item.badge}
+									<span class="entry-repeat" title={item.badge.label}>
+										{#if item.badge.rewatch}<Icon name="repeat" size={11} />{/if}
+										{#if item.badge.spent}<span class="repeat-spent" aria-hidden="true">{item.badge.spent}</span>{/if}
+										<span class="sr-only">{item.badge.label}</span>
+									</span>
+								{/if}
+								{#if entry.dnf}
+									<span class="entry-dnf" title="Did not finish">DNF</span>
+								{/if}
+							</span>
+							{#if item.cardDate}
+								<span class="diary-day" aria-hidden="true">{item.cardDate}</span>
+							{/if}
+						</div>
+					{/if}
+				</div>
+			</article>
+		{/each}
 	{:else}
 		<section class="diary-empty">
 			<h4>No entries in this slice.</h4>
@@ -250,9 +318,21 @@
 		</section>
 	{/each}
 </div>
+
 <div class="diary-end" bind:this={sentinel}>
 	{#if !enhanced}
-		{#if pages > 1}{@render pager('bottom')}{:else if entries.length}<p>The end is just the beginning.</p>{/if}
+		{#if cursor || next}
+			<nav class="diary-pager" aria-label="Diary pages">
+				{#if cursor}
+					<a class="pager-step" href="{statsHref(kind, preset)}#stats-diary">← Latest</a>
+				{/if}
+				{#if next}
+					<a class="pager-step" href="{statsHref(kind, preset, next)}#stats-diary" rel="next">Older entries →</a>
+				{/if}
+			</nav>
+		{:else if entries.length}
+			<p>The end is just the beginning.</p>
+		{/if}
 	{:else if loading}
 		<p role="status">Loading entries…</p>
 	{:else if failure}
@@ -267,132 +347,175 @@
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
 <style>
-	/* Poster stickers straight on the blue grid; columns step up so a poster
-	   stays a thumbnail-sized card rather than a hero image. */
+	/* Continuous contact sheet: 3-up on mobile phones, scaling smoothly up to
+	   7-up on wide desktops, with inline period tiles flowing inside the grid. */
 	.diary {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 22px 18px;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 10px 8px;
 	}
-	@media (min-width: 600px) {
+	@media (max-width: 319px) {
 		.diary {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 900px) {
+	@media (min-width: 640px) {
 		.diary {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 12px 10px;
 		}
 	}
-	@media (min-width: 1100px) {
+	@media (min-width: 860px) {
 		.diary {
 			grid-template-columns: repeat(5, minmax(0, 1fr));
 		}
 	}
-	@media (min-width: 1300px) {
+	@media (min-width: 1080px) {
 		.diary {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 		}
 	}
+	@media (min-width: 1260px) {
+		.diary {
+			grid-template-columns: repeat(7, minmax(0, 1fr));
+		}
+	}
 	.diary[aria-busy='true'] {
-		opacity: 0.75;
+		opacity: 0.72;
 	}
-	/* Month dividers are ink tabs with a hue stripe, read off the grid. */
-	.month-heading {
-		grid-column: 1 / -1;
-		justify-self: start;
-		margin: 0;
-		padding: 6px 16px 5px;
-		border: 3px solid var(--site-outline);
-		border-bottom-width: 6px;
-		border-bottom-color: #2ecc8f;
-		background: var(--site-outline);
-		color: #fff;
-		box-shadow: var(--site-shadow-sm);
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: 17px;
-		font-weight: 700;
-		line-height: 1.2;
-		letter-spacing: 0.03em;
-		text-transform: uppercase;
-	}
-	.month-heading:not(:first-child) {
-		margin-top: 18px;
-	}
-	.diary-card {
+
+	/* Inline period divider tile: crisp cinema clapperboard/slate frame so
+	   period boundaries stand out cleanly from poster cards. */
+	.period-tile {
 		min-width: 0;
-		background: #f2eff8;
-		border: 3px solid var(--site-outline);
-		box-shadow: var(--site-shadow-md);
 		display: flex;
 		flex-direction: column;
+		border: 2px solid var(--cinema-frame-strong, #4d466b);
+		background: var(--cinema-tile, #111019);
+		box-shadow: var(--site-shadow-sm);
+		user-select: none;
+	}
+	.period-rule {
+		height: 5px;
+		background: var(--cinema-emerald, #2ecc8f);
+		border-bottom: 2px solid var(--site-outline);
+	}
+	.period-tile.is-fuzzy .period-rule {
+		background: #e5a93c;
+	}
+	.period-tile.is-unknown .period-rule {
+		background: #7c7596;
+	}
+	.period-body {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding: 16px 12px;
+	}
+	.period-heading {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.period-month {
+		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-size: clamp(32px, 3vw, 42px);
+		font-weight: 700;
+		line-height: 0.92;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		color: var(--heading, #f5f3fa);
+	}
+	.period-year {
+		font-family: CommitMono, monospace;
+		font-size: 13px;
+		font-weight: 700;
+		line-height: 1.2;
+		color: var(--muted, #9891ae);
+		font-variant-numeric: tabular-nums;
+	}
+	.period-prefix {
+		font-family: Inter, 'Inter Fallback', sans-serif;
+		font-size: 12.5px;
+		font-weight: 500;
+		line-height: 1.25;
+		color: var(--muted, #9891ae);
+	}
+	.period-fuzzy-year {
+		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-size: clamp(30px, 2.8vw, 38px);
+		font-weight: 700;
+		line-height: 0.95;
+		letter-spacing: 0.01em;
+		color: var(--heading, #f5f3fa);
+		font-variant-numeric: tabular-nums;
+	}
+	.period-unknown {
+		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-size: clamp(20px, 1.9vw, 24px);
+		font-weight: 700;
+		line-height: 1.15;
+		color: var(--heading, #f5f3fa);
+	}
+	.period-foot {
+		padding: 7px 12px 9px;
+		border-top: 1px solid var(--cinema-rule, rgb(245 243 250 / 0.14));
+		font-family: CommitMono, monospace;
+		font-size: 11px;
+		font-weight: 700;
+		color: var(--muted, #9891ae);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* ------------------------------------------------------------- cards */
+	.diary-card {
+		min-width: 0;
+		background: var(--cinema-surface, #1d1b29);
+		border: 2px solid var(--cinema-frame, #3b3654);
+		box-shadow: var(--site-shadow-sm);
+		display: flex;
+		flex-direction: column;
+	}
+	.diary-stripe {
+		height: 3px;
+		background: var(--kind-fill, #2ecc8f);
+		border-bottom: 1px solid var(--site-outline);
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.diary-card {
 			transition:
-				transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
-				box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+				transform 130ms cubic-bezier(0.16, 1, 0.3, 1),
+				box-shadow 130ms cubic-bezier(0.16, 1, 0.3, 1),
+				border-color 130ms,
+				background-color 130ms;
 		}
 		.diary-card:hover {
-			transform: translate(-3px, -3px);
-			box-shadow: 8px 8px 0 var(--site-outline);
+			transform: translate(-2px, -2px);
+			border-color: var(--cinema-frame-strong, #4d466b);
+			box-shadow: 5px 5px 0 var(--site-outline);
 		}
 	}
 	.diary-card:hover {
-		background: #fff;
+		background: var(--cinema-surface-raised, #2c2740);
 	}
 	.diary-poster {
-		position: relative;
-		aspect-ratio: 2 / 3;
-		border-bottom: 3px solid var(--site-outline);
-		background: #171122;
-		overflow: hidden;
-	}
-	.diary-poster-link {
-		position: absolute;
-		inset: 0;
-		display: block;
-	}
-	.diary-poster-link[href] {
-		cursor: zoom-in;
-	}
-	.diary-poster-link:focus-visible {
-		outline: 3px solid var(--accent, #1f7a53);
-		outline-offset: -6px;
-	}
-	.diary-monogram {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		background: #d9d2e8;
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: 60px;
-		font-weight: 700;
-		color: #171122;
-	}
-	/* Covers are never cropped: art that is not 2:3 letterboxes on ink. */
-	.diary-poster img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: contain;
-		background: #171122;
+		--monogram-size: 44px;
 	}
 	.diary-info {
 		display: flex;
 		flex-direction: column;
 		flex: 1;
-		padding: 11px 12px 11px;
+		padding: 8px 9px 9px;
 	}
 	.diary-info h4 {
 		margin: 0;
-		font-size: 15px;
-		font-weight: 850;
+		font-size: 13px;
+		font-weight: 750;
 		line-height: 1.25;
-		letter-spacing: -0.015em;
-		color: var(--heading, #171122);
+		letter-spacing: -0.01em;
+		color: var(--heading, #f5f3fa);
 		overflow-wrap: break-word;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
@@ -401,248 +524,225 @@
 		overflow: hidden;
 	}
 	.entry-year {
-		font-size: 13px;
-		font-weight: 650;
-		color: var(--muted, #645a74);
+		font-size: 11.5px;
+		font-weight: 550;
+		color: var(--muted, #9891ae);
 		font-variant-numeric: tabular-nums;
 	}
-	.diary-creator {
-		margin: 3px 0 0;
-		font-size: 13px;
-		font-weight: 650;
-		color: var(--ink, #332b43);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.diary-sub {
-		margin: 4px 0 0;
-		font-size: 12px;
-		font-weight: 650;
-		color: var(--muted, #645a74);
-		font-variant-numeric: tabular-nums;
-	}
-	.diary-rating {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 8px;
-		margin: 6px 0 0;
-	}
-	.entry-rewatch {
+	.entry-season {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		padding: 1px 6px;
-		border: 2px solid var(--site-outline);
-		background: #fff;
+		padding: 1px 4px;
+		background: #f2b84b;
 		color: var(--site-outline);
-		font-size: 11px;
-		font-weight: 850;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
+		font-family: CommitMono, monospace;
+		font-size: 10px;
+		font-weight: 700;
+		line-height: 1.25;
 		white-space: nowrap;
 	}
-	.diary-stars {
-		font-size: 16px;
-		letter-spacing: 0.06em;
-		color: var(--heading, #171122);
-		text-shadow: 1px 1px 0 #ffd84a;
-	}
-	/* Wraps so creds drop under the tags whenever the tags need the row. */
-	.diary-foot {
+	.diary-meta-row {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 8px;
+		align-items: center;
+		justify-content: space-between;
+		gap: 3px 4px;
 		margin-top: auto;
-		padding-top: 10px;
+		padding-top: 7px;
 	}
-	/* Tags are shown raw from NewsSpeak; the uppercase label treatment gives
-	   mixed-case input (led, IMAX, Atmos) one consistent look. */
-	.diary-tags {
-		display: flex;
+	.diary-eval {
+		display: inline-flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 4px;
-		flex: 1 1 auto;
 		min-width: 0;
-		max-width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
 	}
-	.entry-tag {
-		border: 2px solid var(--site-outline);
-		background: #c9f5e0;
-		color: var(--site-outline);
-		padding: 2px 6px;
-		font-size: 10px;
-		font-weight: 800;
-		line-height: 1.2;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		/* A tag longer than the card breaks onto a second line inside its
-		   sticker rather than spilling past the card edge. */
-		max-width: 100%;
-		overflow-wrap: anywhere;
+	.diary-stars {
+		font-size: 12px;
+		line-height: 1;
+		letter-spacing: 0.01em;
+		color: var(--cinema-gold, #f5c84c);
 	}
-	.diary-creds {
-		flex: none;
-		margin: 0 0 0 auto;
+	/* Quiet, borderless inline indicator: pairs repeat icon + creds spent
+	   cleanly in the card's own palette without adding a clashing pill box. */
+	.entry-repeat {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		padding: 1px 4px;
+		background: rgb(245 243 250 / 0.08);
+		color: var(--ink, #ccc6dc);
 		font-family: CommitMono, monospace;
-		font-size: 14px;
+		font-size: 10px;
 		font-weight: 700;
-		color: #1f7a53;
+		line-height: 1.25;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
-	.diary-creds.negative {
-		color: #a3245f;
+	.entry-repeat :global(svg) {
+		color: var(--muted, #9891ae);
 	}
+	.entry-dnf {
+		display: inline-flex;
+		align-items: center;
+		padding: 1.5px 4px;
+		border: 1.5px solid var(--cinema-rule, rgb(245 243 250 / 0.14));
+		background: var(--cinema-tile, #111019);
+		color: var(--muted, #9891ae);
+		font-family: CommitMono, monospace;
+		font-size: 9.5px;
+		font-weight: 700;
+		line-height: 1.15;
+		letter-spacing: 0.04em;
+	}
+	.diary-day {
+		margin-left: auto;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--muted, #9891ae);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	/* --------------------------------------------------------- pagination */
 	.diary-end {
 		text-align: center;
-		padding: 30px 0 4px;
-		font-size: 16px;
-		font-weight: 750;
-		color: #fff;
-		text-shadow: 2px 2px 0 var(--site-outline);
+		padding: 32px 0 4px;
+		font-size: 14.5px;
+		font-weight: 650;
+		color: var(--muted, #9891ae);
 	}
-	/* Numbered pager: ink tiles in the diary-button idiom; the current page is the filled one. */
+	.diary-end p {
+		margin: 0 0 12px;
+	}
 	.diary-pager {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
 		gap: 10px;
-		margin: 0 0 22px;
-		text-shadow: none;
 	}
-	.diary-end .diary-pager {
-		margin: 0;
-	}
-	.pager-pages {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
+	.diary-pager.top {
+		justify-content: flex-start;
+		margin-bottom: 14px;
 	}
 	.pager-step,
-	.pager-page {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-width: 44px;
-		min-height: 44px;
-		padding: 6px 14px;
-		border: 3px solid var(--site-outline);
-		background: #f2eff8;
-		color: var(--site-outline);
-		font-size: 16px;
-		font-weight: 800;
-		font-variant-numeric: tabular-nums;
-		text-decoration: none;
-		box-shadow: var(--site-shadow-sm);
-	}
-	a.pager-step:hover,
-	.pager-page:hover {
-		background: #c9f5e0;
-	}
-	a.pager-step:active,
-	.pager-page:active {
-		transform: translate(3px, 3px);
-		box-shadow: none;
-	}
-	.pager-page[aria-current='page'] {
-		background: #2ecc8f;
-	}
-	.pager-step[aria-disabled='true'] {
-		opacity: 0.45;
-		box-shadow: none;
-	}
-	.pager-gap {
-		align-self: center;
-		padding: 0 2px;
-		color: #fff;
-		font-weight: 800;
-		text-shadow: 2px 2px 0 var(--site-outline);
-	}
-	@media (max-width: 520px) {
-		/* Phones keep the numbers on one row; the steps wrap below them. */
-		.diary-pager .pager-pages {
-			order: -1;
-			flex-basis: 100%;
-			justify-content: center;
-		}
-	}
-	.diary-end p {
-		margin: 0 0 12px;
-	}
 	.diary-button {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-height: 48px;
-		padding: 10px 24px;
-		border: 3px solid var(--site-outline);
-		background: #f2eff8;
-		color: var(--site-outline);
+		min-height: 44px;
+		padding: 8px 20px;
+		border: 2px solid var(--cinema-frame-strong, #4d466b);
+		background: var(--cinema-surface, #1d1b29);
+		color: var(--heading, #f5f3fa);
 		font: inherit;
-		font-size: 16px;
-		font-weight: 800;
+		font-size: 14.5px;
+		font-weight: 750;
 		text-decoration: none;
-		text-shadow: none;
-		box-shadow: var(--site-shadow-md);
+		box-shadow: var(--site-shadow-sm);
+		transition:
+			background-color 110ms,
+			color 110ms,
+			border-color 110ms,
+			transform 110ms;
 	}
+	.pager-step:hover,
 	.diary-button:hover {
-		background: #c9f5e0;
+		background: var(--cinema-emerald, #2ecc8f);
+		border-color: var(--site-outline);
+		color: var(--site-outline);
 	}
+	.pager-step:active,
 	.diary-button:active {
-		transform: translate(5px, 5px);
+		transform: translate(3px, 3px);
 		box-shadow: none;
 	}
 	.diary-empty {
 		grid-column: 1 / -1;
-		padding: 30px 24px;
-		background: #f2eff8;
+		padding: 28px 24px;
+		background: var(--cinema-surface, #1d1b29);
 		border: 3px solid var(--site-outline);
-		box-shadow: var(--site-shadow-lg);
+		box-shadow:
+			inset 0 1px 0 var(--cinema-edge, rgb(255 255 255 / 0.09)),
+			var(--site-shadow-lg);
 	}
 	.diary-empty h4 {
-		font-size: clamp(22px, 3vw, 30px);
+		font-size: clamp(22px, 3vw, 28px);
 		font-weight: 850;
 		letter-spacing: -0.02em;
-		margin: 0 0 10px;
-		color: var(--heading, #171122);
+		margin: 0 0 8px;
+		color: var(--heading, #f5f3fa);
 	}
 	.diary-empty p {
 		margin: 0 0 18px;
 		font-size: 15px;
 		line-height: 1.6;
-		color: var(--muted, #645a74);
+		color: var(--muted, #9891ae);
 	}
+
 	@media (max-width: 760px) {
 		.diary {
-			gap: 16px 12px;
+			gap: 8px 7px;
 		}
-		.diary-card {
-			box-shadow: var(--site-shadow-sm);
+		.diary-card,
+		.period-tile {
+			box-shadow: 2px 2px 0 var(--site-outline);
+		}
+		.diary-poster {
+			--monogram-size: 28px;
 		}
 		.diary-info {
-			padding: 9px 10px 10px;
+			padding: 5px 6px 6px;
 		}
 		.diary-info h4 {
-			font-size: 14px;
+			font-size: 11.5px;
+			line-height: 1.2;
 		}
-		.diary-monogram {
-			font-size: 38px;
+		.entry-year {
+			font-size: 10px;
+		}
+		.entry-season {
+			font-size: 9px;
+			padding: 0 3px;
+		}
+		.diary-meta-row {
+			padding-top: 5px;
+			gap: 2px 4px;
 		}
 		.diary-stars {
-			font-size: 14px;
+			font-size: 10.5px;
+			letter-spacing: 0;
 		}
-		/* Narrow cards give tags the full row; creds drop beneath them. */
-		.diary-tags {
-			flex-basis: 100%;
+		.entry-repeat {
+			font-size: 9.5px;
+			padding: 1px 3px;
+			gap: 2px;
+		}
+		.diary-day {
+			font-size: 10px;
+		}
+		.period-body {
+			padding: 10px 8px;
+		}
+		.period-month {
+			font-size: clamp(22px, 6.2vw, 28px);
+		}
+		.period-year {
+			font-size: 11px;
+		}
+		.period-fuzzy-year {
+			font-size: clamp(20px, 5.8vw, 26px);
+		}
+		.period-prefix {
+			font-size: 10.5px;
+		}
+		.period-unknown {
+			font-size: 15px;
+		}
+		.period-foot {
+			padding: 5px 8px 6px;
+			font-size: 10px;
 		}
 	}
 </style>

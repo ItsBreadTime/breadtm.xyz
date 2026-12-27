@@ -1,0 +1,50 @@
+/* Shared floating tooltip for segmented stats bars (SummaryStrip & GenreBars). */
+.stats-seg-tip {
+	position: absolute;
+	bottom: calc(100% + 9px);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	border: 2px solid var(--cinema-frame-strong, #4d466b);
+	background: var(--cinema-surface-raised, #2c2740);
+	color: var(--heading, #f5f3fa);
+	box-shadow: var(--site-shadow-sm);
+	font-family: CommitMono, monospace;
+	font-size: 12px;
+	font-weight: 700;
+	padding: 4px 9px;
+	white-space: nowrap;
+	pointer-events: none;
+	visibility: hidden;
+	opacity: 0;
+	z-index: 5;
+}
+
+.stats-seg-tip i {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--site-outline);
+	background: var(--seg-fill);
+}
+
+.stats-seg-tip i.repeat {
+	background: var(--seg-accent);
+}
+
+.stats-seg-tip i.progress {
+	background: radial-gradient(circle at 2px 2px, var(--seg-fill) 1.4px, var(--seg-accent) 1.4px) 0 0 / 5px 5px;
+}
+
+.anchor-start .stats-seg-tip {
+	left: -3px;
+	transform: none;
+}
+
+.anchor-end .stats-seg-tip {
+	left: auto;
+	right: -3px;
+	transform: none;
+}

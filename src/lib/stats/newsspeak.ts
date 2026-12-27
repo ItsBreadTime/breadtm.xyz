@@ -1,5 +1,5 @@
-// NewsSpeak public read-only API client. The ledger is Bread™'s own, so every
-// request is scoped to that profile.
+// NewsSpeak public read-only API client (OpenAPI v1.1.0).
+// The ledger is Bread™'s own, so every request is scoped to that profile.
 
 import { ORIGIN } from '../publishing/breadmoji/constants.ts';
 
@@ -8,17 +8,11 @@ export const API_BASE = `${ORIGIN}/api/v1`;
 
 export type MediaKind = 'movie' | 'book' | 'show';
 export type KindFilter = MediaKind | 'all';
+export type ConsumedPrecision = 'exact' | 'month' | 'year' | 'unknown';
 
 export interface RankedCount {
 	label: string;
 	count: number;
-}
-
-export interface BarDatum {
-	key: string;
-	label: string;
-	count: number;
-	axis?: string;
 }
 
 export interface StatsSummary {
@@ -61,14 +55,21 @@ export interface MediaLog {
 	title: string;
 	year: number | null;
 	author: string | null;
+	director?: string | null;
 	season_number: number | null;
 	rating: number | null;
 	tags: string[];
 	genres?: string[];
 	rewatch: boolean;
+	rewatch_number?: number;
+	dnf?: boolean;
 	poster_url: string | null;
 	cover_url: string | null;
-	consumed_at: string;
+	logged_at?: string | null;
+	consumed_at: string | null;
+	consumed_precision?: ConsumedPrecision;
+	time_unknown?: boolean;
+	consumed_display?: string | null;
 	creds_delta: number;
 	source_url: string | null;
 }
@@ -115,62 +116,60 @@ export const KIND_META = [
 ] as const;
 
 // Data starts 2024-06; '12m' is a rolling window.
-export const TIME_PRESETS = ['all', '12m', '2026', '2025', '2024'] as const;
-export type TimePreset = (typeof TIME_PRESETS)[number];
+export const START_YEAR = 2024;
+export type TimePreset = 'all' | '12m' | `${number}`;
+
+/** Available time presets, including every calendar year from START_YEAR through `now` (newest first). */
+export function timePresets(now: Date = new Date()): TimePreset[] {
+	const currentYear = Math.max(START_YEAR, now.getUTCFullYear());
+	const years: TimePreset[] = [];
+	for (let year = currentYear; year >= START_YEAR; year--) years.push(`${year}`);
+	return ['all', '12m', ...years];
+}
 
 export function parseKind(value: string | null): KindFilter {
 	return value === 'movie' || value === 'book' || value === 'show' ? value : 'all';
 }
 
-export function parsePreset(value: string | null): TimePreset {
-	return (TIME_PRESETS as readonly string[]).includes(value ?? '') ? (value as TimePreset) : 'all';
+export function parsePreset(value: string | null, now: Date = new Date()): TimePreset {
+	if (!value) return 'all';
+	return timePresets(now).includes(value as TimePreset) ? (value as TimePreset) : 'all';
 }
 
 export function presetLabel(preset: TimePreset): string {
 	return preset === 'all' ? 'All time' : preset === '12m' ? 'Last 12 months' : preset;
 }
 
-// The stats endpoint charts every month inside the range, so a year still in
-// progress ends today rather than in empty months to come.
+const RANGE_BUCKET_MS = 5 * 60 * 1000;
+
+/**
+ * Resolves a time preset to UTC bounds.
+ * Rolling and in-progress year bounds are floored to 5-minute UTC buckets
+ * (matching the edge cache TTL) so paginated requests stay on a stable window
+ * and don't bust upstream caches on every millisecond.
+ */
 export function presetRange(preset: TimePreset, now: Date = new Date()): { from: string | null; to: string | null } {
 	if (preset === 'all') return { from: null, to: null };
+	const stableNow = new Date(Math.floor(now.getTime() / RANGE_BUCKET_MS) * RANGE_BUCKET_MS);
 	if (preset === '12m') {
-		const from = new Date(now);
+		const from = new Date(stableNow);
 		from.setUTCFullYear(from.getUTCFullYear() - 1);
-		return { from: from.toISOString(), to: now.toISOString() };
+		return { from: from.toISOString(), to: stableNow.toISOString() };
 	}
 	const end = new Date(`${preset}-12-31T23:59:59.999Z`);
-	return { from: `${preset}-01-01T00:00:00.000Z`, to: (end < now ? end : now).toISOString() };
+	return { from: `${preset}-01-01T00:00:00.000Z`, to: (end < stableNow ? end : stableNow).toISOString() };
 }
 
 export function parseCursor(value: string | null): string | null {
 	return value && /^[A-Za-z0-9_-]{1,512}$/.test(value) ? value : null;
 }
 
-/** Diary page numbers are 1-based; anything else reads as the first page. */
-export function parsePage(value: string | null): number {
-	const page = value && /^[1-9]\d{0,4}$/.test(value) ? Number(value) : 1;
-	return page;
-}
-
-export function statsHref(kind: KindFilter, preset: TimePreset, page = 1): string {
+export function statsHref(kind: KindFilter, preset: TimePreset, cursor: string | null = null): string {
 	const params = new URLSearchParams();
 	if (kind !== 'all') params.set('kind', kind);
 	if (preset !== 'all') params.set('t', preset);
-	if (page > 1) params.set('page', String(page));
+	if (cursor) params.set('cursor', cursor);
 	return `/stats${params.size ? `?${params}` : ''}`;
-}
-
-/**
- * The page numbers a pager shows: all of them when there are few, otherwise the first, the
- * last, and the current page with its neighbours, with 'gap' where a run is skipped.
- */
-export function pagerItems(page: number, pages: number): (number | 'gap')[] {
-	if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
-	const start = Math.max(2, Math.min(page - 1, pages - 4));
-	const end = Math.min(pages - 1, Math.max(page + 1, 5));
-	const middle = Array.from({ length: end - start + 1 }, (_, index) => start + index);
-	return [1, ...(start > 2 ? ['gap' as const] : []), ...middle, ...(end < pages - 1 ? ['gap' as const] : []), pages];
 }
 
 // ------------------------------------------------------------- formatting
@@ -186,10 +185,114 @@ export function credsLabel(delta: number): string {
 	return delta > 0 ? `+${delta}c` : `${delta}c`;
 }
 
-export function monthName(key: string): string {
-	return new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-		new Date(`${key}-01T00:00:00Z`)
-	);
+// ------------------------------------------------------------ fuzzy times
+
+type TimeFields = Pick<MediaLog, 'consumed_at' | 'consumed_precision' | 'time_unknown' | 'consumed_display'>;
+
+const FMT_MONTH_SHORT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short' });
+const FMT_MONTH_LONG = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' });
+const FMT_DAY_MONTH = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const FMT_MONTH_YEAR = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+const FMT_FULL_DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Resolves a log's effective time precision under OpenAPI v1.1.0. */
+export function entryPrecision(entry: Pick<MediaLog, 'consumed_at' | 'consumed_precision' | 'time_unknown'>): ConsumedPrecision {
+	if (entry.time_unknown || !entry.consumed_at || entry.consumed_precision === 'unknown') return 'unknown';
+	if (entry.consumed_precision === 'year' || entry.consumed_precision === 'month' || entry.consumed_precision === 'exact') {
+		return entry.consumed_precision;
+	}
+	return 'exact';
+}
+
+function extractYear(entry: TimeFields): string {
+	const fromDisplay = entry.consumed_display?.match(/\b\d{4}\b/)?.[0];
+	if (fromDisplay) return fromDisplay;
+	if (entry.consumed_at) return entry.consumed_at.slice(0, 4);
+	return '';
+}
+
+export type DiaryGroupMeta =
+	| { kind: 'month'; key: string; monthKey: string; monthShort: string; monthLong: string; year: string }
+	| { kind: 'year'; key: string; year: string }
+	| { kind: 'unknown'; key: string };
+
+/** Stable group key for diary divider tiles, keeping fuzzy year/unknown entries out of month buckets. */
+export function diaryGroupKey(entry: TimeFields): string {
+	const precision = entryPrecision(entry);
+	if (precision === 'unknown') return 'unknown';
+	if (precision === 'year') {
+		const year = extractYear(entry);
+		return year ? `year:${year}` : 'unknown';
+	}
+	return `month:${entry.consumed_at!.slice(0, 7)}`;
+}
+
+/** Display metadata for the inline diary divider tile starting a group. */
+export function diaryGroupMeta(entry: TimeFields): DiaryGroupMeta {
+	const precision = entryPrecision(entry);
+	if (precision === 'unknown') return { kind: 'unknown', key: 'unknown' };
+	if (precision === 'year') {
+		const year = extractYear(entry);
+		return year ? { kind: 'year', key: `year:${year}`, year } : { kind: 'unknown', key: 'unknown' };
+	}
+	const iso = entry.consumed_at!;
+	const date = new Date(iso);
+	const mKey = iso.slice(0, 7);
+	return {
+		kind: 'month',
+		key: `month:${mKey}`,
+		monthKey: mKey,
+		monthShort: FMT_MONTH_SHORT.format(date),
+		monthLong: FMT_MONTH_LONG.format(date),
+		year: mKey.slice(0, 4)
+	};
+}
+
+/**
+ * Compact date shown on a diary card. Exact entries show day + month; year-only
+ * entries show the year; month-only and unknown entries omit fabricated days.
+ */
+export function diaryCardDate(entry: TimeFields): string | null {
+	const precision = entryPrecision(entry);
+	if (precision === 'exact') return FMT_DAY_MONTH.format(new Date(entry.consumed_at!));
+	if (precision === 'year') return extractYear(entry) || null;
+	return null;
+}
+
+/** Full human-readable date for tooltips and screen-reader copy. */
+export function diaryFullDate(entry: TimeFields): string {
+	const precision = entryPrecision(entry);
+	if (precision === 'unknown') return 'Date unknown';
+	if (precision === 'year') {
+		const year = extractYear(entry);
+		return year ? `Sometime in ${year}` : 'Date unknown';
+	}
+	if (precision === 'month') {
+		return entry.consumed_display || FMT_MONTH_YEAR.format(new Date(entry.consumed_at!));
+	}
+	return FMT_FULL_DATE.format(new Date(entry.consumed_at!));
+}
+
+export interface DiaryRepeatBadge {
+	rewatch: boolean;
+	spent: string | null;
+	label: string;
+}
+
+/**
+ * Diary cards hide gained creds (+5c/+10c) and bundle spent creds (-30c) with
+ * the rewatch/reread badge when present.
+ */
+export function diaryRepeatBadge(
+	entry: Pick<MediaLog, 'rewatch' | 'creds_delta' | 'kind'>
+): DiaryRepeatBadge | null {
+	const spent = entry.creds_delta < 0 ? credsLabel(entry.creds_delta) : null;
+	if (!entry.rewatch && !spent) return null;
+	const repeatWord = entry.kind === 'book' ? 'Reread' : 'Rewatch';
+	const parts: string[] = [];
+	if (entry.rewatch) parts.push(repeatWord);
+	if (spent) parts.push(`${entry.creds_delta} creds`);
+	return { rewatch: entry.rewatch, spent, label: parts.join(', ') };
 }
 
 // ---------------------------------------------------------- normalization
@@ -242,23 +345,9 @@ export function kindMix(byKind: Record<string, number>, repeats: Partial<Record<
 	}).filter((row) => row.total > 0);
 }
 
-// Oldest first for the chart's left-to-right timeline.
-export function monthSeries(rows: RankedCount[]): { key: string; count: number }[] {
-	return rows.map((row) => ({ key: row.label, count: row.count })).sort((a, b) => a.key.localeCompare(b.key));
-}
-
-// Ratings arrive as RankedCount with numeric labels on the 5-scale. The axis
-// is always the full half-star ladder: empty buckets come back as zero bars so
-// a sparse slice cannot telescope the scale.
-const RATING_LADDER = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
-
-export function sortRatings(rows: RankedCount[]): { label: string; value: number; count: number }[] {
-	const counts = new Map<number, number>();
-	for (const row of rows) {
-		const value = Number(row.label);
-		if (Number.isFinite(value)) counts.set(value, (counts.get(value) ?? 0) + row.count);
-	}
-	return RATING_LADDER.map((value) => ({ label: String(value), value, count: counts.get(value) ?? 0 }));
+/** Lookup map of YYYY-MM month key to entry count for diary period tiles. */
+export function monthCountsMap(rows: RankedCount[]): Record<string, number> {
+	return Object.fromEntries(rows.map((row) => [row.label, row.count]));
 }
 
 // ------------------------------------------------------------------ http
@@ -273,12 +362,18 @@ export function isTimeout(error: unknown): boolean {
 	return error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError');
 }
 
-async function apiGet<T>(fetcher: Fetcher, path: string, params: Record<string, string | null>): Promise<T> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+async function apiGet(fetcher: Fetcher, path: string, params: Record<string, string | null>): Promise<Record<string, unknown>> {
 	const url = new URL(`${API_BASE}${path}`);
 	for (const [key, value] of Object.entries(params)) if (value) url.searchParams.set(key, value);
 	const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
 	if (!response.ok) throw new Error(`NewsSpeak ${path} answered ${response.status}`);
-	return (await response.json()) as T;
+	const payload: unknown = await response.json();
+	if (!isRecord(payload)) throw new Error(`NewsSpeak ${path} returned an invalid payload`);
+	return payload;
 }
 
 export interface DiaryFilters {
@@ -288,70 +383,76 @@ export interface DiaryFilters {
 }
 
 export async function fetchStats(fetcher: Fetcher, filters: DiaryFilters): Promise<MediaStats> {
-	const envelope = await apiGet<{ data: MediaStats }>(fetcher, '/media/stats', {
+	const envelope = await apiGet(fetcher, '/media/stats', {
 		profile: PROFILE_ID,
 		kind: filters.kind === 'all' ? null : filters.kind,
 		from: filters.from,
 		to: filters.to
 	});
-	return envelope.data;
+	const data = envelope.data;
+	if (!isRecord(data) || !isRecord(data.summary) || !isRecord(data.creds) || !Array.isArray(data.genres) || !Array.isArray(data.months)) {
+		throw new Error('NewsSpeak /media/stats returned an unexpected shape');
+	}
+	return data as unknown as MediaStats;
 }
 
 // The summary only totals repeats, so the kind split asks each kind's own
 // summary, in parallel with the main call. A single-kind slice needs none:
-// its summary's repeats are already that kind's.
+// its summary's repeats are already that kind's. Uses allSettled so one
+// failed kind doesn't discard repeat counts for the others.
 export async function fetchKindRepeats(
 	fetcher: Fetcher,
 	filters: DiaryFilters
 ): Promise<Partial<Record<MediaKind, number>> | null> {
 	if (filters.kind !== 'all') return null;
-	const rows = await Promise.all(
+	const settled = await Promise.allSettled(
 		KIND_META.map(async (meta) => [meta.key, (await fetchStats(fetcher, { ...filters, kind: meta.key })).summary.repeats] as const)
 	);
-	return Object.fromEntries(rows);
+	const repeats: Partial<Record<MediaKind, number>> = {};
+	let anySucceeded = false;
+	for (const [index, result] of settled.entries()) {
+		if (result.status === 'fulfilled') {
+			repeats[result.value[0]] = result.value[1];
+			anySucceeded = true;
+		} else {
+			console.error(`Stats repeats for ${KIND_META[index].key} failed to load:`, result.reason);
+		}
+	}
+	return anySucceeded ? repeats : null;
 }
 
 export async function fetchCurrent(fetcher: Fetcher): Promise<CurrentMedia[]> {
-	const envelope = await apiGet<{ data: CurrentMedia[] }>(fetcher, '/media/current', {
+	const envelope = await apiGet(fetcher, '/media/current', {
 		profile: PROFILE_ID,
 		limit: '25'
 	});
-	return envelope.data;
+	if (!Array.isArray(envelope.data)) {
+		throw new Error('NewsSpeak /media/current returned an unexpected shape');
+	}
+	return envelope.data as CurrentMedia[];
 }
+
+export const DIARY_PAGE_SIZE = 25;
 
 export async function fetchLogs(
 	fetcher: Fetcher,
 	filters: DiaryFilters,
 	cursor: string | null,
-	limit = DIARY_PAGE_SIZE,
-	offset: number | null = null
+	limit = DIARY_PAGE_SIZE
 ): Promise<LogsPage> {
-	const envelope = await apiGet<{ data: MediaLog[]; pagination: { next_cursor: string | null; total?: number } }>(
-		fetcher,
-		'/media/logs',
-		{
-			profile: PROFILE_ID,
-			kind: filters.kind === 'all' ? null : filters.kind,
-			from: filters.from,
-			to: filters.to,
-			cursor,
-			offset: offset ? String(offset) : null,
-			limit: String(limit)
-		}
-	);
-	return { entries: envelope.data, next: envelope.pagination.next_cursor, total: envelope.pagination.total ?? envelope.data.length };
+	const envelope = await apiGet(fetcher, '/media/logs', {
+		profile: PROFILE_ID,
+		kind: filters.kind === 'all' ? null : filters.kind,
+		from: filters.from,
+		to: filters.to,
+		cursor,
+		limit: String(limit)
+	});
+	if (!Array.isArray(envelope.data) || !isRecord(envelope.pagination)) {
+		throw new Error('NewsSpeak /media/logs returned an unexpected shape');
+	}
+	const entries = envelope.data as MediaLog[];
+	const next = typeof envelope.pagination.next_cursor === 'string' ? envelope.pagination.next_cursor : null;
+	const total = typeof envelope.pagination.total === 'number' ? envelope.pagination.total : entries.length;
+	return { entries, next, total };
 }
-
-export const DIARY_PAGE_SIZE = 25;
-
-/** One numbered diary page; a page past the end comes back `beyond`, with the real page count. */
-export async function fetchDiaryPage(
-	fetcher: Fetcher,
-	filters: DiaryFilters,
-	page: number
-): Promise<LogsPage & { pages: number; beyond: boolean }> {
-	const logs = await fetchLogs(fetcher, filters, null, DIARY_PAGE_SIZE, (page - 1) * DIARY_PAGE_SIZE);
-	return { ...logs, pages: pageCount(logs.total), beyond: page > 1 && !logs.entries.length };
-}
-
-const pageCount = (total: number) => Math.max(1, Math.ceil(total / DIARY_PAGE_SIZE));

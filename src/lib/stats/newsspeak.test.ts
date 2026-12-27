@@ -2,18 +2,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
 	credsLabel,
+	diaryCardDate,
+	diaryFullDate,
+	diaryGroupKey,
+	diaryGroupMeta,
+	diaryRepeatBadge,
+	entryPrecision,
+	fetchKindRepeats,
+	fetchLogs,
 	genreRows,
 	kindMix,
-	monthSeries,
-	pagerItems,
+	monthCountsMap,
 	parseCursor,
-	parsePage,
 	parseKind,
 	parsePreset,
 	presetRange,
 	ratingStars,
-	sortRatings,
 	statsHref,
+	timePresets,
 	type GenreCount
 } from './newsspeak.ts';
 
@@ -44,36 +50,22 @@ test('genre rows split each canonical genre by kind from the stats endpoint', ()
 	assert.deepEqual(genreRows({ genres: [], genres_by_kind: { movie: [], show: [], book: [] } }), []);
 });
 
-test('months read oldest first, keeping the empty months the endpoint returns', () => {
-	assert.deepEqual(monthSeries([
-		{ label: '2025-03', count: 30 },
-		{ label: '2025-02', count: 0 },
-		{ label: '2025-01', count: 10 }
-	]), [
-		{ key: '2025-01', count: 10 },
-		{ key: '2025-02', count: 0 },
-		{ key: '2025-03', count: 30 }
-	]);
-	assert.deepEqual(monthSeries([]), []);
+test('month counts map indexes each month key to its count', () => {
+	assert.deepEqual(
+		monthCountsMap([
+			{ label: '2025-03', count: 30 },
+			{ label: '2025-02', count: 0 },
+			{ label: '2025-01', count: 10 }
+		]),
+		{ '2025-03': 30, '2025-02': 0, '2025-01': 10 }
+	);
+	assert.deepEqual(monthCountsMap([]), {});
 });
 
-test('ratings sort numerically on the 5-scale and fill the full half-star ladder', () => {
-	const ladder = sortRatings([
-		{ label: '5', count: 68 },
-		{ label: '1.5', count: 2 },
-		{ label: '4.5', count: 10 },
-		{ label: 'n/a', count: 7 }
-	]);
-	assert.deepEqual(
-		ladder.map((row) => row.value),
-		[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
-	);
-	assert.deepEqual(
-		ladder.map((row) => row.count),
-		[0, 0, 2, 0, 0, 0, 0, 0, 10, 68]
-	);
+test('ratings render full and half stars', () => {
 	assert.equal(ratingStars(4.5), '★★★★½');
 	assert.equal(ratingStars(5), '★★★★★');
+	assert.equal(ratingStars(0.5), '½');
 	assert.equal(ratingStars(null), '');
 });
 
@@ -83,7 +75,7 @@ test('creds labels carry an explicit sign only when earned', () => {
 	assert.equal(credsLabel(-10), '-10c');
 });
 
-test('filter parsing falls back to safe defaults and composes hrefs', () => {
+test('filter parsing falls back to safe defaults and composes cursor hrefs', () => {
 	assert.equal(parseKind('movie'), 'movie');
 	assert.equal(parseKind('podcast'), 'all');
 	assert.equal(parseKind(null), 'all');
@@ -93,19 +85,46 @@ test('filter parsing falls back to safe defaults and composes hrefs', () => {
 	assert.equal(parseCursor('bad cursor!'), null);
 	assert.equal(statsHref('all', 'all'), '/stats');
 	assert.equal(statsHref('movie', '2026'), '/stats?kind=movie&t=2026');
-	assert.equal(statsHref('book', 'all', 3), '/stats?kind=book&page=3');
-	assert.equal(statsHref('book', 'all', 1), '/stats?kind=book');
+	assert.equal(statsHref('book', 'all', 'eyJ2IjoxfQ'), '/stats?kind=book&cursor=eyJ2IjoxfQ');
+	assert.equal(statsHref('book', 'all', null), '/stats?kind=book');
 });
 
-test('time presets resolve to UTC bounds', () => {
-	const now = new Date('2026-09-28T12:00:00.000Z');
+test('time presets include every year from 2024 through now and resolve to stable 5-minute UTC bounds', () => {
+	assert.deepEqual(timePresets(new Date('2027-02-01T00:00:00.000Z')), ['all', '12m', '2027', '2026', '2025', '2024']);
+	assert.equal(parsePreset('2027', new Date('2027-02-01T00:00:00.000Z')), '2027');
+	assert.equal(parsePreset('2027', new Date('2026-09-28T12:00:00.000Z')), 'all');
+
+	const now = new Date('2026-09-28T12:03:45.678Z');
+	const floored = '2026-09-28T12:00:00.000Z';
 	assert.deepEqual(presetRange('all'), { from: null, to: null });
 	assert.deepEqual(presetRange('2025', now), { from: '2025-01-01T00:00:00.000Z', to: '2025-12-31T23:59:59.999Z' });
-	// A year still in progress ends now, so the chart has no months to come.
-	assert.deepEqual(presetRange('2026', now), { from: '2026-01-01T00:00:00.000Z', to: now.toISOString() });
+	assert.deepEqual(presetRange('2026', now), { from: '2026-01-01T00:00:00.000Z', to: floored });
 	const rolling = presetRange('12m', now);
 	assert.equal(rolling.from, '2025-09-28T12:00:00.000Z');
-	assert.equal(rolling.to, now.toISOString());
+	assert.equal(rolling.to, floored);
+});
+
+test('fetchKindRepeats degrades per kind when one upstream call fails and fetchLogs rejects malformed payloads', async () => {
+	const mockFetch: typeof fetch = async (input) => {
+		const url = new URL(input.toString());
+		const kind = url.searchParams.get('kind');
+		if (kind === 'book') return new Response('boom', { status: 502 });
+		return Response.json({
+			data: {
+				summary: { repeats: kind === 'movie' ? 4 : 2 },
+				creds: {},
+				genres: [],
+				months: []
+			}
+		});
+	};
+	assert.deepEqual(await fetchKindRepeats(mockFetch, { kind: 'all', from: null, to: null }), {
+		movie: 4,
+		show: 2
+	});
+
+	const badFetch: typeof fetch = async () => Response.json({ data: 'not-an-array' });
+	await assert.rejects(() => fetchLogs(badFetch, { kind: 'all', from: null, to: null }, null), /unexpected shape/);
 });
 
 test('kind mix splits each kind into first-time and repeat logs', () => {
@@ -120,12 +139,60 @@ test('kind mix splits each kind into first-time and repeat logs', () => {
 	assert.equal(kindMix({ movie: 3 }, null)[0].repeats, 0);
 });
 
-test('diary pages parse strictly and the pager elides long runs', () => {
-	assert.equal(parsePage('3'), 3);
-	for (const bad of [null, '', '0', '-1', '1.5', '03', 'x']) assert.equal(parsePage(bad), 1);
-	assert.deepEqual(pagerItems(1, 1), [1]);
-	assert.deepEqual(pagerItems(3, 5), [1, 2, 3, 4, 5]);
-	assert.deepEqual(pagerItems(1, 20), [1, 2, 3, 4, 5, 'gap', 20]);
-	assert.deepEqual(pagerItems(10, 20), [1, 'gap', 9, 10, 11, 'gap', 20]);
-	assert.deepEqual(pagerItems(20, 20), [1, 'gap', 16, 17, 18, 19, 20]);
+test('fuzzy time precision groups and formats exact, month, year, and unknown entries safely', () => {
+	const exact = { consumed_at: '2026-06-19T12:00:00.000Z', consumed_precision: 'exact' as const, time_unknown: false, consumed_display: null };
+	const month = { consumed_at: '2026-07-01T00:00:00.000Z', consumed_precision: 'month' as const, time_unknown: false, consumed_display: 'Jul 2026' };
+	const year = { consumed_at: '2026-01-01T00:00:00.000Z', consumed_precision: 'year' as const, time_unknown: false, consumed_display: '2026' };
+	const unknown = { consumed_at: null, consumed_precision: 'unknown' as const, time_unknown: true, consumed_display: null };
+
+	assert.equal(entryPrecision(exact), 'exact');
+	assert.equal(entryPrecision(month), 'month');
+	assert.equal(entryPrecision(year), 'year');
+	assert.equal(entryPrecision(unknown), 'unknown');
+
+	assert.equal(diaryGroupKey(exact), 'month:2026-06');
+	assert.equal(diaryGroupKey(month), 'month:2026-07');
+	assert.equal(diaryGroupKey(year), 'year:2026');
+	assert.equal(diaryGroupKey(unknown), 'unknown');
+
+	assert.deepEqual(diaryGroupMeta(exact), {
+		kind: 'month',
+		key: 'month:2026-06',
+		monthKey: '2026-06',
+		monthShort: 'Jun',
+		monthLong: 'June',
+		year: '2026'
+	});
+	assert.deepEqual(diaryGroupMeta(year), { kind: 'year', key: 'year:2026', year: '2026' });
+	assert.deepEqual(diaryGroupMeta(unknown), { kind: 'unknown', key: 'unknown' });
+
+	assert.equal(diaryCardDate(exact), '19 Jun');
+	assert.equal(diaryCardDate(month), null);
+	assert.equal(diaryCardDate(year), '2026');
+	assert.equal(diaryCardDate(unknown), null);
+
+	assert.equal(diaryFullDate(exact), '19 Jun 2026');
+	assert.equal(diaryFullDate(month), 'Jul 2026');
+	assert.equal(diaryFullDate(year), 'Sometime in 2026');
+	assert.equal(diaryFullDate(unknown), 'Date unknown');
+});
+
+test('diary repeat badge hides gained creds and bundles spent creds with rewatch/reread', () => {
+	assert.equal(diaryRepeatBadge({ rewatch: false, creds_delta: 10, kind: 'movie' }), null);
+	assert.equal(diaryRepeatBadge({ rewatch: false, creds_delta: 0, kind: 'show' }), null);
+	assert.deepEqual(diaryRepeatBadge({ rewatch: true, creds_delta: -30, kind: 'book' }), {
+		rewatch: true,
+		spent: '-30c',
+		label: 'Reread, -30 creds'
+	});
+	assert.deepEqual(diaryRepeatBadge({ rewatch: true, creds_delta: 0, kind: 'movie' }), {
+		rewatch: true,
+		spent: null,
+		label: 'Rewatch'
+	});
+	assert.deepEqual(diaryRepeatBadge({ rewatch: false, creds_delta: -15, kind: 'movie' }), {
+		rewatch: false,
+		spent: '-15c',
+		label: '-15 creds'
+	});
 });

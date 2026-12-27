@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { fetchLogs, parseCursor, parseKind, parsePreset, presetRange } from '$lib/stats/newsspeak';
 import type { RequestHandler } from './$types';
 
-// Infinite-scroll feeder for the diary. The numbered pager (?page= on
+// Infinite-scroll feeder for the diary. The cursor pager (?cursor= on
 // /stats) is the no-JS floor for the same entries.
 export const GET: RequestHandler = async ({ url, fetch }) => {
 	const cursor = parseCursor(url.searchParams.get('cursor'));

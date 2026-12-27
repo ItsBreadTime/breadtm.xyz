@@ -1,36 +1,45 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 	import { page } from '$app/state';
-	import { monthName, type BarDatum } from '$lib/stats/newsspeak';
-	import BarChart from '$lib/components/stats/BarChart.svelte';
 	import FilterChips from '$lib/components/stats/FilterChips.svelte';
 	import SummaryStrip from '$lib/components/stats/SummaryStrip.svelte';
 	import NowConsuming from '$lib/components/stats/NowConsuming.svelte';
 	import GenreBars from '$lib/components/stats/GenreBars.svelte';
-	import OnRepeat from '$lib/components/stats/OnRepeat.svelte';
 	import DiaryFeed from '$lib/components/stats/DiaryFeed.svelte';
 	import ArticleLightbox from '$lib/publishing/ArticleLightbox.svelte';
+	import Icon from '$lib/publishing/Icon.svelte';
 
 	let { data }: { data: PageData } = $props();
 
-	const monthData: BarDatum[] = $derived(
-		data.months.map((month, index, all) => ({
-			key: month.key,
-			label: monthName(month.key),
-			count: month.count,
-			axis: index === 0 || month.key.slice(0, 4) !== all[index - 1].key.slice(0, 4) ? month.key.slice(0, 4) : undefined
-		}))
-	);
-	const ratingData: BarDatum[] = $derived(
-		data.ratings.map((bucket) => ({ key: bucket.label, label: `${bucket.label}★`, count: bucket.count, axis: bucket.label }))
-	);
+	// Use natural verb when all active items share a medium; fall back to
+	// "Now consuming" when reading and watching at the same time (or empty).
+	const currentHeading = $derived.by(() => {
+		const kinds = new Set(data.current.map((item) => item.kind));
+		if (kinds.size === 1 && kinds.has('book')) return 'Now reading';
+		if (kinds.size === 1 && kinds.has('show')) return 'Now watching';
+		return 'Now consuming';
+	});
+
+	// Creds tooltip toggle for touch/keyboard users; Escape or outside click dismisses it.
+	let credsTipOpen = $state(false);
+	let credsEl = $state<HTMLButtonElement>();
+
+	function handleDocumentKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape' && credsTipOpen) {
+			credsTipOpen = false;
+			credsEl?.blur();
+		}
+	}
 
 	// Poster art links straight to the image (the no-JS path); with JS a click
 	// opens the lightbox instead, stepping through the art in the same section.
 	let lightbox = $state<{ images: { src: string; alt: string }[]; index: number; title: string } | null>(null);
 
-	function openPoster(event: MouseEvent) {
-		if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+	function handleDocumentClick(event: MouseEvent) {
+		if (credsTipOpen && credsEl && event.target instanceof Node && !credsEl.contains(event.target)) {
+			credsTipOpen = false;
+		}
+		if (lightbox || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-poster][href]') : null;
 		if (!link) return;
 		const group = link.closest<HTMLElement>('[data-poster-group]');
@@ -44,7 +53,7 @@
 	}
 </script>
 
-<svelte:document onclick={openPoster} />
+<svelte:document onclick={handleDocumentClick} onkeydown={handleDocumentKeydown} />
 
 <svelte:head>
 	<title>Stats · BreadTM</title>
@@ -55,82 +64,86 @@
 </svelte:head>
 
 <main id="main-content" class="stats-stage">
-	<div class="stats-shell">
-		<header class="masthead">
-			<h1 class="stamp"><span>Stats</span></h1>
-			<FilterChips kind={data.kind} preset={data.preset} />
-		</header>
+	<header class="masthead-block">
+		<div class="stats-shell masthead-row">
+			<h1>Stats</h1>
+			{#if data.creds}
+				<!-- Lifetime creds live in the masthead as a recessed slate meter,
+				     matching Blogs' right-aligned control. -->
+				<button
+					type="button"
+					class="creds"
+					class:tip-open={credsTipOpen}
+					bind:this={credsEl}
+					aria-describedby="creds-tip"
+					aria-expanded={credsTipOpen}
+					onclick={() => (credsTipOpen = !credsTipOpen)}
+					onblur={() => (credsTipOpen = false)}
+				>
+					<span class="creds-main">
+						<span class="creds-label">Creds</span>
+						<b>{data.creds.balance}c</b>
+					</span>
+					<span class="creds-detail">
+						<span class="creds-flow">
+							<span>{data.creds.earned} earned</span>
+							<span class="creds-sep" aria-hidden="true">·</span>
+							<span>{data.creds.spent} spent</span>
+						</span>
+						<span class="creds-help" aria-hidden="true"><Icon name="info" size={13} /></span>
+					</span>
+					<span class="creds-tip" id="creds-tip" role="tooltip">
+						Lifetime balance: earned on new media logged, spent on rewatches and rereads ({data.creds.transactions} transactions).
+					</span>
+				</button>
+			{/if}
+		</div>
+	</header>
+
+	<div class="stats-shell stats-body">
+		<div class="controls-bar">
+			<FilterChips kind={data.kind} preset={data.preset} presets={data.presets} />
+		</div>
 
 		{#if data.summary && data.creds}
-			<div class="board">
-				<section class="panel area-summary" aria-labelledby="stats-summary">
+			<div class="ledger">
+				<section class="cell area-summary" aria-labelledby="stats-summary">
 					<h2 class="sr-only" id="stats-summary">Summary</h2>
-					<div class="panel-body">
-						<SummaryStrip summary={data.summary} creds={data.creds} mix={data.mix} />
-					</div>
+					<SummaryStrip summary={data.summary} mix={data.mix} />
 				</section>
 
-				<section class="panel area-now" aria-labelledby="stats-now" data-poster-group="Now consuming">
-					<header class="panel-head"><h2 id="stats-now">Now consuming</h2></header>
-					<div class="panel-body">
-						<NowConsuming items={data.current} />
-					</div>
+				<section class="cell area-genres" aria-labelledby="stats-genres">
+					<header class="cell-head"><h2 id="stats-genres">Top genres</h2></header>
+					<GenreBars genres={data.genres} />
 				</section>
 
-				<section class="panel area-months" aria-labelledby="stats-months">
-					<header class="panel-head"><h2 id="stats-months">Entries per month</h2></header>
-					<div class="panel-body">
-						{#if monthData.length}
-							<BarChart data={monthData} ariaLabel="Entries per month" height={150} />
-						{:else}
-							<p class="section-empty">No entries in this slice.</p>
-						{/if}
-					</div>
-				</section>
-
-				<section class="panel area-ratings" aria-labelledby="stats-ratings">
-					<header class="panel-head"><h2 id="stats-ratings">Ratings <small>out of 5</small></h2></header>
-					<div class="panel-body">
-						{#if ratingData.some((bucket) => bucket.count)}
-							<BarChart
-								data={ratingData}
-								ariaLabel="Ratings histogram"
-								unit="logs"
-								unitSingular="log"
-								height={150}
-							/>
-						{:else}
-							<p class="section-empty">No ratings in this slice.</p>
-						{/if}
-					</div>
-				</section>
-
-				<section class="panel area-genres" aria-labelledby="stats-genres">
-					<header class="panel-head"><h2 id="stats-genres">Top genres</h2></header>
-					<div class="panel-body">
-						<GenreBars genres={data.genres} />
-					</div>
-				</section>
-
-				<section class="panel area-repeat" aria-labelledby="stats-repeat">
-					<header class="panel-head"><h2 id="stats-repeat">On repeat</h2></header>
-					<div class="panel-body">
-						<OnRepeat items={data.mostConsumed} />
-					</div>
+				<section class="cell area-now" aria-labelledby="stats-now" data-poster-group={currentHeading}>
+					<header class="cell-head"><h2 id="stats-now">{currentHeading}</h2></header>
+					<NowConsuming items={data.current} />
 				</section>
 			</div>
 
 			<section class="diary-section" aria-labelledby="stats-diary" data-poster-group="Diary">
-				<h2 class="stamp stamp-small" id="stats-diary"><span>Diary</span></h2>
-				<DiaryFeed initialEntries={data.diary} initialNext={data.next} page={data.page} pages={data.pages} kind={data.kind} preset={data.preset} />
+				<header class="diary-head">
+					<h2 id="stats-diary">Diary</h2>
+					<p class="diary-total">{data.summary.logs} {data.summary.logs === 1 ? 'entry' : 'entries'}</p>
+				</header>
+				{#key `${data.kind}:${data.preset}:${data.cursor ?? ''}`}
+					<DiaryFeed
+						initialEntries={data.diary}
+						initialNext={data.next}
+						cursor={data.cursor}
+						kind={data.kind}
+						preset={data.preset}
+						monthCounts={data.monthCounts}
+					/>
+				{/key}
 			</section>
 		{:else}
-			<div class="panel error-panel" role="alert">
-				<header class="panel-head"><h2>The ledger is unreachable</h2></header>
-				<div class="panel-body">
-					<p>{data.error}</p>
-					<a class="stats-button" href={page.url.pathname + page.url.search} data-sveltekit-reload>Try again</a>
-				</div>
+			<div class="error-panel" role="alert">
+				<header class="cell-head"><h2>The ledger is unreachable</h2></header>
+				<p>{data.error}</p>
+				<a class="stats-button" href={page.url.pathname + page.url.search} data-sveltekit-reload>Try again</a>
 			</div>
 		{/if}
 	</div>
@@ -141,22 +154,17 @@
 {/if}
 
 <style>
-	/* The blue grid is the site's home field (Home, Blogs); Stats is its loudest
-	   page: every module is a separate ink-framed sticker with a hard offset,
-	   titled on a black strip. The chrome stays in the page accent so the
-	   movie / show / book colours are the only loud ones. */
+	/* Deep theater-black field with a subtle grid so elevated slate panels,
+	   emerald accents, and movie posters carry crisp figure-ground contrast. */
 	.stats-stage {
-		--ink: var(--site-outline);
-		--paper: #f2eff8;
+		--outline: var(--site-outline);
 		--shadow: var(--site-shadow-lg);
 		--shadow-sm: var(--site-shadow-sm);
 		min-height: calc(100dvh - 72px);
-		padding: 20px 0 64px;
-		background: #287cff
-			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M56 0H0V56' fill='none' stroke='%231a55cf' stroke-width='1.6' stroke-opacity='.55'/%3E%3C/svg%3E");
-		color: var(--ink);
-		/* Hidden chart tips still take up layout space and can poke past the
-		   viewport edge; mobile browsers pan to them despite body's clip. */
+		padding: 0 0 64px;
+		background: var(--cinema-bg)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M32 0H0V32' fill='none' stroke='%231e1b2e' stroke-opacity='.55'/%3E%3C/svg%3E");
+		color: var(--heading);
 		overflow-x: clip;
 	}
 	.stats-shell {
@@ -165,176 +173,244 @@
 	}
 
 	/* ---------------------------------------------------------- masthead */
-	.masthead {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-areas: 'stamp' 'filters';
-		align-items: end;
-		gap: 14px 22px;
-		margin-bottom: 30px;
+	/* Mirrors Blogs' solid masthead strip, grounded with a crisp bottom rule. */
+	.masthead-block {
+		background: var(--cinema-masthead);
+		border-bottom: 2px solid var(--cinema-frame);
+		box-shadow: 0 4px 0 var(--outline);
+		padding: 14px 0;
 	}
-	.masthead > :global(.filter-rail) {
-		grid-area: filters;
+	.masthead-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px 20px;
+		min-height: 54px;
 	}
-	.stamp {
-		grid-area: stamp;
-		justify-self: start;
-		width: fit-content;
+	.masthead-row h1 {
 		margin: 0;
-		border: 4px solid var(--ink);
-		background: #2ecc8f;
-		box-shadow: var(--shadow);
-		transform: rotate(-2deg);
-		transform-origin: 20% 80%;
-	}
-	.stamp span {
-		display: block;
-		padding: 0.08em 0.28em 0.12em;
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: clamp(3rem, 7vw, 5.5rem);
-		font-weight: 700;
-		line-height: 0.95;
-		letter-spacing: 0;
-		text-transform: uppercase;
-		color: var(--ink);
-		/* Cel shade on the letters: the accent's own dark step. */
-		text-shadow: 0.05em 0.05em 0 #1f7a53;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.masthead .stamp {
-			animation: stamp-slam 420ms steps(3, jump-end) backwards;
-		}
-		@keyframes stamp-slam {
-			0% {
-				opacity: 0;
-				transform: translate(-6px, -14px) scale(1.2) rotate(-7deg);
-			}
-			50% {
-				opacity: 1;
-				transform: scale(0.96) rotate(-1deg);
-			}
-			100% {
-				transform: rotate(-2deg);
-			}
-		}
+		font-size: clamp(36px, 4.2vw, 48px);
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.04em;
+		color: var(--heading);
 	}
 
-	/* ------------------------------------------------------------- board */
-	.board {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		grid-template-areas:
-			'summary summary now'
-			'months months ratings'
-			'genres genres repeat';
-		gap: 28px 26px;
-		align-items: start;
-	}
-	.area-summary {
-		grid-area: summary;
-	}
-	.area-now {
-		grid-area: now;
-		align-self: stretch;
-	}
-	.area-months {
-		grid-area: months;
-		align-self: stretch;
-	}
-	.area-ratings {
-		grid-area: ratings;
-		align-self: stretch;
-	}
-	.area-genres {
-		grid-area: genres;
-		align-self: stretch;
-	}
-	.area-repeat {
-		grid-area: repeat;
-		align-self: stretch;
-	}
-
-	.panel {
-		min-width: 0;
-		border: 3px solid var(--ink);
-		background: var(--paper);
-		box-shadow: var(--shadow);
-	}
-	.panel-head {
+	/* Integrated dark cinema creds meter in the masthead: recessed slate well
+	   matching the page's palette, with emerald reserved for the balance. */
+	.creds {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-height: 44px;
-		padding: 8px 16px 7px;
-		background: var(--ink);
-		border-bottom: 5px solid #2ecc8f;
-	}
-	.panel-head h2 {
 		margin: 0;
+		padding: 6px 12px 6px 13px;
+		border: 2px solid var(--cinema-frame);
+		background: var(--cinema-tile);
+		color: var(--heading);
+		box-shadow: var(--shadow-sm);
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		text-align: left;
+		cursor: help;
+	}
+	.creds:focus-visible {
+		outline: 3px solid var(--cinema-emerald);
+		outline-offset: 3px;
+	}
+	.creds-main {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+	.creds-label {
+		font-size: 11px;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.creds b {
 		font-family: Goldman, 'Goldman Fallback', sans-serif;
 		font-size: 22px;
 		font-weight: 700;
-		line-height: 1.1;
-		letter-spacing: 0.03em;
-		text-transform: uppercase;
-		color: #f2eff8;
+		line-height: 1;
+		color: var(--cinema-emerald);
 	}
-	.panel-head h2 small {
-		margin-left: 6px;
-		font-family: Inter, 'Inter Fallback', sans-serif;
-		font-size: 13px;
+	.creds-detail {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding-left: 12px;
+		border-left: 1.5px solid var(--cinema-rule);
+	}
+	.creds-flow {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-family: CommitMono, monospace;
+		font-size: 11.5px;
 		font-weight: 700;
-		letter-spacing: 0;
-		text-transform: none;
-		color: #c9c3d6;
+		color: var(--ink);
 	}
-	.panel-body {
-		padding: 18px 20px 20px;
+	.creds-sep {
+		color: var(--muted);
 	}
-	.section-empty {
+	.creds-help {
+		display: inline-flex;
+		align-items: center;
+		color: var(--muted);
+	}
+	.creds-tip {
+		position: absolute;
+		top: calc(100% + 9px);
+		right: -3px;
+		z-index: 20;
+		width: max-content;
+		max-width: min(270px, 80vw);
+		padding: 8px 11px;
+		border: 2px solid var(--cinema-frame-strong);
+		background: var(--cinema-surface-raised);
+		color: var(--heading);
+		box-shadow: var(--shadow-sm);
+		font-family: Inter, 'Inter Fallback', sans-serif;
+		font-size: 12px;
+		font-weight: 550;
+		line-height: 1.45;
+		pointer-events: none;
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 120ms;
+	}
+	.creds:hover .creds-tip,
+	.creds:focus-visible .creds-tip,
+	.creds.tip-open .creds-tip {
+		visibility: visible;
+		opacity: 1;
+	}
+
+	/* ----------------------------------------------------------- controls */
+	.stats-body {
+		padding-top: 18px;
+	}
+	.controls-bar {
+		margin-bottom: 16px;
+	}
+
+	/* ------------------------------------------------------------ ledger */
+	/* Two-row broadsheet with distinct tonal surfaces: Summary runs cleanly
+	   across the top; below it, single-column Top genres (7 cols) pairs evenly
+	   with the lifted Now reading/watching spotlight (5 cols). */
+	.ledger {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		grid-template-areas:
+			'summary summary summary summary summary summary summary summary summary summary summary summary'
+			'genres genres genres genres genres genres genres now now now now now';
+		gap: 2px;
+		border: 2px solid var(--cinema-frame);
+		background: var(--cinema-frame);
+		box-shadow: var(--shadow);
+	}
+	.area-summary {
+		grid-area: summary;
+		background: var(--cinema-surface);
+	}
+	.area-genres {
+		grid-area: genres;
+		background: var(--cinema-surface-alt);
+	}
+	.area-now {
+		grid-area: now;
+		background: var(--cinema-surface-spot);
+	}
+
+	.cell {
+		min-width: 0;
+		padding: 18px 22px 20px;
+	}
+	.cell-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 10px;
+		margin-bottom: 14px;
+		padding-bottom: 8px;
+		border-bottom: 1.5px solid var(--cinema-rule);
+	}
+	.cell-head h2 {
 		margin: 0;
-		font-size: 15px;
-		font-weight: 600;
-		color: var(--muted, #645a74);
+		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-size: 14px;
+		font-weight: 700;
+		line-height: 1.1;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--heading);
 	}
 
 	/* ------------------------------------------------------------- diary */
 	.diary-section {
-		margin-top: 52px;
+		margin-top: 34px;
 	}
-	.stamp-small {
-		margin-bottom: 26px;
-		box-shadow: var(--site-shadow-md);
+	.diary-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 14px;
 	}
-	.stamp-small span {
-		font-size: clamp(1.9rem, 3.4vw, 2.6rem);
-			}
+	.diary-head h2 {
+		margin: 0;
+		font-size: clamp(26px, 3vw, 34px);
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.03em;
+		color: var(--heading);
+	}
+	.diary-total {
+		margin: 0;
+		padding: 4px 10px;
+		border: 2px solid var(--cinema-frame);
+		background: var(--cinema-surface);
+		box-shadow: var(--shadow-sm);
+		font-family: CommitMono, monospace;
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
 
 	/* ------------------------------------------------------------- error */
 	.error-panel {
 		max-width: 640px;
+		padding: 18px 20px 20px;
+		border: 2px solid var(--cinema-frame);
+		background: var(--cinema-surface);
+		box-shadow: var(--shadow);
 	}
 	.error-panel p {
-		margin: 0 0 18px;
-		font-size: 16px;
-		font-weight: 600;
+		margin: 0 0 16px;
+		font-size: 15px;
+		font-weight: 550;
 		color: var(--ink);
 	}
 	.stats-button {
 		display: inline-flex;
 		align-items: center;
-		min-height: 46px;
-		padding: 10px 22px;
-		border: 3px solid var(--ink);
-		background: #2ecc8f;
-		color: var(--ink);
-		font-size: 16px;
+		min-height: 44px;
+		padding: 8px 20px;
+		border: 3px solid var(--outline);
+		background: var(--cinema-emerald);
+		color: var(--outline);
+		font-size: 15px;
 		font-weight: 800;
 		text-decoration: none;
 		box-shadow: var(--shadow-sm);
 	}
 	.stats-button:active {
-		transform: translate(4px, 4px);
+		transform: translate(3px, 3px);
 		box-shadow: none;
 	}
 
@@ -344,50 +420,66 @@
 		}
 	}
 	@media (max-width: 1099px) {
-		.board {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+		.ledger {
+			grid-template-columns: minmax(0, 1fr);
 			grid-template-areas:
-				'summary summary'
-				'now repeat'
-				'months months'
-				'ratings genres';
-		}
-	}
-	@media (max-width: 899px) {
-		.board {
-			grid-template-areas:
-				'summary summary'
-				'now repeat'
-				'months months'
-				'ratings ratings'
-				'genres genres';
+				'summary'
+				'now'
+				'genres';
 		}
 	}
 	@media (max-width: 760px) {
 		.stats-stage {
-			padding-top: 14px;
 			--shadow: var(--site-shadow-md);
 		}
 		.stats-shell {
-			width: calc(100% - 32px);
+			width: calc(100% - 24px);
 		}
-		.masthead {
-			gap: 12px;
-			margin-bottom: 24px;
+		.masthead-block {
+			padding: 10px 0;
 		}
-		.board {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-areas: 'summary' 'now' 'months' 'ratings' 'genres' 'repeat';
-			gap: 22px;
+		.masthead-row {
+			gap: 8px 12px;
+			min-height: 0;
 		}
-		.panel-body {
-			padding: 14px 14px 16px;
+		.masthead-row h1 {
+			font-size: 34px;
 		}
-		.panel-head h2 {
+		.creds {
+			gap: 10px;
+			padding: 5px 9px;
+			border-width: 2px;
+		}
+		.creds b {
 			font-size: 19px;
 		}
+		.creds-detail {
+			padding-left: 9px;
+		}
+		.creds-flow {
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 0;
+			font-size: 10px;
+			line-height: 1.25;
+		}
+		.creds-sep {
+			display: none;
+		}
+		.stats-body {
+			padding-top: 12px;
+		}
+		.controls-bar {
+			margin-bottom: 12px;
+		}
+		.cell {
+			padding: 14px 14px 16px;
+		}
+		.cell-head {
+			margin-bottom: 11px;
+		}
 		.diary-section {
-			margin-top: 40px;
+			margin-top: 24px;
 		}
 	}
 </style>

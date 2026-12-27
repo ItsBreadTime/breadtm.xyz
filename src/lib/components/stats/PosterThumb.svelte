@@ -7,38 +7,54 @@
 		url = null,
 		title = '',
 		width = 44,
-		height = 62
-	}: { url?: string | null; title?: string; width?: number; height?: number } = $props();
+		height = 62,
+		fluid = false,
+		loading = 'lazy'
+	}: {
+		url?: string | null;
+		title?: string;
+		width?: number;
+		height?: number;
+		fluid?: boolean;
+		loading?: 'eager' | 'lazy';
+	} = $props();
 
-	let failed = $state(false);
+	let failedUrl = $state<string | null>(null);
+	const failed = $derived(url !== null && failedUrl === url);
 	const monogram = $derived((title.trim()[0] ?? '?').toUpperCase());
 </script>
 
 {#if url && !failed}
 	<a
 		class="poster-thumb"
+		class:is-fluid={fluid}
 		href={url}
 		target="_blank"
 		rel="noreferrer"
 		data-poster={title}
 		aria-label="View {title || 'poster'} art"
-		style:width="{width}px"
-		style:height="{height}px"
+		style:--thumb-w={fluid ? undefined : `${width}px`}
+		style:--thumb-h={fluid ? undefined : `${height}px`}
 	>
 		<span class="poster-monogram" aria-hidden="true">{monogram}</span>
 		<img
 			src={url}
 			alt=""
-			loading="lazy"
+			{loading}
 			decoding="async"
 			referrerpolicy="no-referrer"
-			{width}
-			{height}
-			onerror={() => (failed = true)}
+			width={fluid ? undefined : width}
+			height={fluid ? undefined : height}
+			onerror={() => (failedUrl = url)}
 		/>
 	</a>
 {:else}
-	<span class="poster-thumb" style:width="{width}px" style:height="{height}px">
+	<span
+		class="poster-thumb"
+		class:is-fluid={fluid}
+		style:--thumb-w={fluid ? undefined : `${width}px`}
+		style:--thumb-h={fluid ? undefined : `${height}px`}
+	>
 		<span class="poster-monogram" aria-hidden="true">{monogram}</span>
 	</span>
 {/if}
@@ -48,36 +64,49 @@
 		position: relative;
 		display: block;
 		flex: none;
+		width: var(--thumb-w, 44px);
+		height: var(--thumb-h, 62px);
 		border: 3px solid var(--site-outline);
-		background: #d9d2e8;
+		background: var(--cinema-poster, #050408);
 		box-shadow: var(--site-shadow-sm);
 		overflow: hidden;
+	}
+	.poster-thumb.is-fluid {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 2 / 3;
+		border: 0;
+		border-bottom: 2px solid var(--site-outline);
+		box-shadow: none;
 	}
 	a.poster-thumb {
 		cursor: zoom-in;
 	}
 	a.poster-thumb:focus-visible {
-		outline: 3px solid var(--accent, #1f7a53);
+		outline: 3px solid var(--cinema-emerald, #2ecc8f);
 		outline-offset: 3px;
+	}
+	a.poster-thumb.is-fluid:focus-visible {
+		outline-offset: -5px;
 	}
 	.poster-monogram {
 		position: absolute;
 		inset: 0;
 		display: grid;
 		place-items: center;
-		font-weight: 850;
+		background: var(--cinema-surface-raised, #2c2740);
 		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: 2em;
+		font-size: var(--monogram-size, 2em);
 		font-weight: 700;
-		color: #171122;
+		color: var(--ink, #ccc6dc);
 	}
 	img {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		/* Covers are never cropped: odd-ratio art letterboxes on ink instead. */
+		/* Covers are never cropped: odd-ratio art letterboxes on cinema black. */
 		object-fit: contain;
-		background: #171122;
+		background: var(--cinema-poster, #050408);
 	}
 </style>
