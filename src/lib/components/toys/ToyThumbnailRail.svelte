@@ -141,15 +141,13 @@
     }
 
     .thumb.active {
-        border-color: var(--detail-accent);
-        transform: translate(-1px, -1px);
+        border: 3px solid var(--detail-accent);
         box-shadow: 3px 3px 0 var(--toys-ink, #050308);
     }
 
     .thumb:focus-visible {
-        outline: none;
-        border-color: var(--detail-accent);
-        box-shadow: 3px 3px 0 var(--toys-ink, #050308);
+        outline: 3px solid #ffffff;
+        outline-offset: 2px;
     }
 
     @media (hover: hover) {

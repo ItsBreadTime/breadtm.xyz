@@ -3,10 +3,11 @@
 </script>
 
 <header class="toy-detail-title">
-    <a href={backHref} class="title-back-link" aria-label="Back to toy gallery">
+    <a href={backHref} class="title-back-link" aria-label="Back to toy shelf">
         <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 12H5m6-6-6 6 6 6" />
         </svg>
+        <span class="back-label">Shelf</span>
     </a>
     <div class="title-plate">
         <h1>{name || 'Unnamed Toy'}</h1>
@@ -16,18 +17,18 @@
 <style>
     .toy-detail-title {
         display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.7rem;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: clamp(0.55rem, 1.5vw, 0.85rem);
         width: 100%;
         min-width: 0;
     }
 
-    /* The title plate is an ink frame with a chamfered top-right corner. */
+    /* The title plate is an ink frame with a chamfered top-right corner,
+       spanning cleanly across the shell beside the back link. */
     .title-plate {
         display: grid;
         flex: 1 1 0;
-        max-width: min(100%, 48rem);
         min-width: 0;
         padding: var(--toys-bw-lg, 4px);
         background: var(--toys-ink, #050308);
@@ -40,27 +41,27 @@
         );
         /* Sticker offset: accent under-stroke, then the hard ink offset. */
         filter:
-            drop-shadow(3px 3px 0 var(--detail-accent, #f05278))
+            drop-shadow(3px 3px 0 var(--detail-accent, #ff4f9a))
             drop-shadow(var(--toys-shadow-md, 5px 5px 0 #050308));
     }
 
     h1 {
         position: relative;
+        display: flex;
+        align-items: center;
         overflow: hidden;
         min-width: 0;
-        padding: 0.55rem 0.8rem calc(0.55rem + 0.45rem);
-        color: var(--toys-ink, #050308);
+        margin: 0;
+        padding: 0.55rem clamp(0.85rem, 2vw, 1.15rem) calc(0.55rem + 0.45rem);
+        color: var(--detail-accent-ink, #050308);
         background: var(--detail-accent);
         font-family: Orbitron, 'Orbitron Fallback', sans-serif;
-        font-size: clamp(1.1rem, 2.7vw, 1.85rem);
+        font-size: clamp(1.1rem, 2.5vw, 1.75rem);
         font-weight: 800;
-        line-height: 1.25;
-        text-align: center;
+        line-height: 1.22;
+        text-align: left;
         overflow-wrap: anywhere;
         white-space: normal;
-        /* Cel title shade: hard offset of darkened accent behind the letters.
-           Cut below 640px where the size drop makes it muddy. */
-        text-shadow: 2px 2px 0 color-mix(in srgb, var(--detail-accent), var(--toys-ink, #050308) 45%);
     }
 
     /* Specular strip along the title's top edge. */
@@ -87,21 +88,30 @@
 
     .title-back-link {
         position: relative;
-        display: inline-grid;
-        place-items: center;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
         flex: 0 0 auto;
-        width: 2.75rem;
-        height: 2.75rem;
-        padding: 0.4rem;
-        color: #050308;
+        min-width: 2.85rem;
+        min-height: 2.85rem;
+        padding: 0.45rem 0.9rem;
+        overflow: hidden;
+        color: var(--detail-accent-ink, #050308);
         background: var(--detail-accent);
         border: 3px solid var(--toys-ink, #050308);
         border-radius: 0;
         box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1;
+        text-decoration: none;
         transition:
-            transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
-            border-color 140ms ease,
-            box-shadow 140ms ease;
+            transform 120ms ease-out,
+            background-color 120ms ease,
+            box-shadow 120ms ease;
     }
 
     /* Specular strip along the button's top edge. */
@@ -125,38 +135,46 @@
     }
 
     .title-back-link svg {
-        width: 1.35rem;
-        height: 1.35rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        flex: none;
         fill: none;
         stroke: currentColor;
-        stroke-width: 3;
+        stroke-width: 2.8;
         stroke-linecap: square;
         stroke-linejoin: miter;
-        transform: translateX(-1px);
     }
 
     .title-back-link:focus-visible {
-        outline: none;
-        border-color: var(--detail-ink);
+        outline: 3px solid #ffffff;
+        outline-offset: 3px;
+    }
+
+    .title-back-link:active {
+        transform: translate(2px, 2px);
+        box-shadow: none;
     }
 
     @media (hover: hover) {
         .title-back-link:hover {
+            background: color-mix(in srgb, var(--detail-accent), white 14%);
             transform: translate(-1px, -1px);
             box-shadow: 4px 4px 0 var(--toys-ink, #050308);
         }
     }
 
-    @media (max-width: 640px) {
-        .toy-detail-title {
-            justify-content: flex-start;
-            gap: 0.5rem;
+    @media (max-width: 520px) {
+        .title-back-link {
+            width: 2.75rem;
+            padding: 0.4rem;
+        }
+
+        .back-label {
+            display: none;
         }
 
         h1 {
             font-size: 1.05rem;
-            text-align: left;
-            text-shadow: none;
         }
     }
 
@@ -174,6 +192,11 @@
     @media (prefers-reduced-motion: reduce) {
         .title-back-link {
             transition: none;
+        }
+
+        .title-back-link:hover,
+        .title-back-link:active {
+            transform: none;
         }
     }
 </style>

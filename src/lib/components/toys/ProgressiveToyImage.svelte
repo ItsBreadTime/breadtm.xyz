@@ -45,10 +45,7 @@
 {#if thumbnailSources.fallback}
     <a
         {href}
-        class="
-            absolute inset-0 cursor-pointer bg-transparent transition-opacity duration-500
-            focus:outline-none focus:ring-2 focus:ring-rose-400
-        "
+        class="stage-trigger absolute inset-0 cursor-zoom-in bg-transparent transition-opacity duration-500 focus:outline-none"
         onclick={onactivate}
         onkeydown={onactivate}
         aria-label="Enlarge image {imageIndex + 1}"

@@ -379,13 +379,11 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;
-        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
-        min-height: 2.1em;
-        font-size: clamp(1.02rem, 1.7vw, 1.18rem);
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        min-height: 2.4em;
+        font-size: clamp(0.9rem, 1.3vw, 1.05rem);
         font-weight: 800;
-        letter-spacing: -0.01em;
-        font-weight: 700;
-        line-height: 1.05;
+        line-height: 1.2;
         letter-spacing: 0;
     }
 
@@ -398,29 +396,6 @@
         padding: 0.72rem 0.75rem 0.82rem;
         color: var(--card-panel-ink);
         background: var(--card-panel);
-    }
-
-    /* Shade wedge: flat darker triangle, bottom-right, halftone-dotted, with a
-       deeper solid step along its bottom edge (two-tone wedge). */
-    .info-plate::after {
-        content: "";
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        width: min(48%, 7rem);
-        height: 3.2rem;
-        background-color: color-mix(in srgb, var(--card-panel), #050308 var(--toys-shade-mix, 30%));
-        background-image:
-            var(--toys-halftone),
-            linear-gradient(color-mix(in srgb, var(--card-panel), #050308 var(--toys-shade-mix-2, 48%)) 0 0);
-        background-size:
-            var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px),
-            100% 0.7rem;
-        background-position: 0 0, left bottom;
-        background-repeat: repeat, no-repeat;
-        clip-path: polygon(100% 0, 100% 100%, 0 100%);
-        pointer-events: none;
-        transition: background-color 140ms steps(1, jump-end);
     }
 
     .meta-row {
@@ -440,12 +415,12 @@
         min-width: 0;
         overflow: hidden;
         color: var(--card-panel-ink);
-        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
-        font-size: 0.85rem;
-        font-weight: 800;
+        font-family: CommitMono, monospace;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
         letter-spacing: 0.04em;
         line-height: 1.2;
-        text-shadow: 1px 1px 0 var(--toys-ink, #050308);
         text-overflow: ellipsis;
         white-space: nowrap;
     }
@@ -484,7 +459,7 @@
         }
 
         .meta-line {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
         }
     }
 
@@ -503,10 +478,6 @@
 
         .toy-card:hover .card-copy {
             background: color-mix(in srgb, var(--card-accent), white 12%);
-        }
-
-        .toy-card:hover .info-plate::after {
-            background-color: color-mix(in srgb, var(--card-panel), #050308 calc(var(--toys-shade-mix, 30%) + 8%));
         }
 
         .toy-card:hover .toy-image {
@@ -560,8 +531,8 @@
         .card-copy h3 {
             -webkit-line-clamp: 3;
             line-clamp: 3;
-            min-height: 3.15em;
-            font-size: 1rem;
+            min-height: 3.6em;
+            font-size: 0.85rem;
         }
 
         .info-plate {
@@ -596,7 +567,6 @@
     @media (prefers-reduced-motion: reduce) {
         .toy-card,
         .toy-image,
-        .info-plate::after,
         .skeleton-pulse {
             transition: none;
             animation: none;

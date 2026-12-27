@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Icon from '$lib/publishing/Icon.svelte';
     import type { FactionTheme } from '$lib/toys/factions';
     import type { FactionOption } from '$lib/toys/types';
 
@@ -16,505 +17,375 @@
         mixedTheme: FactionTheme;
     } = $props();
 
-    const hasActiveFilters = $derived(!!(selectedFaction || search));
+    let searchInput = $state<HTMLInputElement>();
 
     function selectFaction(value: string) {
         selectedFaction = selectedFaction === value ? '' : value;
     }
 
-    function resetFilters(event: MouseEvent) {
+    function handleSubmit(event: SubmitEvent) {
         event.preventDefault();
-        selectedFaction = '';
+        search = search.trim();
+    }
+
+    function clearSearch() {
         search = '';
+        searchInput?.focus();
     }
 </script>
 
 <form
-    class="filter-deck"
+    class="controls"
     aria-label="Toy shelf controls"
     action="/toys"
     method="GET"
-    onsubmit={(event) => event.preventDefault()}
+    onsubmit={handleSubmit}
 >
-    <div class="deck-fill">
-        <input type="hidden" name="faction" value={selectedFaction} />
-        <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+    <input type="hidden" name="faction" value={selectedFaction} />
 
-        <div class="control-bar">
-            <div class="control-cell">
-                <label for="search" class="sr-only">Search toys</label>
-                <div class="search-field">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="search-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                    </svg>
-                    <input type="text" id="search" name="q" bind:value={search} placeholder="Search toys" />
-                    <div class="no-js-search-actions no-js-only" aria-label="No-JavaScript filter actions">
-                        <button type="submit">Apply</button>
-                        <a href="/toys">Reset</a>
-                    </div>
-                </div>
-            </div>
+    <div class="controls-row">
+        <div class="search-box" role="search">
+            <label for="search" class="sr-only">Search toys</label>
+            <span class="search-icon" aria-hidden="true"><Icon name="search" size={15} /></span>
+            <input
+                type="search"
+                id="search"
+                name="q"
+                placeholder="Search toys…"
+                bind:this={searchInput}
+                bind:value={search}
+            />
+            {#if search}
+                <button type="button" class="search-clear" aria-label="Clear search" onclick={clearSearch}>
+                    <Icon name="close" size={14} />
+                </button>
+            {/if}
+            <button type="submit" class="search-submit" aria-label="Search toys">
+                <Icon name="arrow-right" size={16} />
+            </button>
+        </div>
 
-            <div class="chip-row" role="group" aria-labelledby="faction-group-label">
-                <span class="group-label sr-only" id="faction-group-label">Faction</span>
+        <div class="chip-row" role="group" aria-labelledby="faction-group-label">
+            <span class="group-label sr-only" id="faction-group-label">Faction</span>
+            <button
+                type="submit"
+                name="faction"
+                value=""
+                class:active={!selectedFaction}
+                aria-pressed={!selectedFaction}
+                aria-label={`Show all toys, ${total} items`}
+                onclick={(event) => {
+                    event.preventDefault();
+                    selectedFaction = '';
+                }}
+                style:--chip-accent={mixedTheme.accent}
+                style:--chip-active-ink={mixedTheme.accentInk}
+                style:--chip-panel={mixedTheme.panel}
+                style:--chip-panel-ink={mixedTheme.panelInk}
+            >
+                <span class="chip-name">All</span>
+                <span class="chip-count">{total}</span>
+            </button>
+            {#each factions as option (option.name)}
                 <button
                     type="submit"
                     name="faction"
-                    value=""
-                    class:active={!selectedFaction}
-                    aria-pressed={!selectedFaction}
-                    aria-label={`Show all toys, ${total} items`}
+                    value={option.name}
+                    class:active={selectedFaction === option.name}
+                    class:is-zero={option.count === 0 && selectedFaction !== option.name}
+                    data-faction-chip={option.name}
+                    aria-pressed={selectedFaction === option.name}
+                    aria-label={`Show ${option.name} toys, ${option.count} items`}
                     onclick={(event) => {
                         event.preventDefault();
-                        selectedFaction = '';
+                        selectFaction(option.name);
                     }}
-                    style:--chip-accent={mixedTheme.accent}
-                    style:--chip-active-ink={mixedTheme.accentInk}
-                    style:--chip-panel={mixedTheme.panel}
+                    style:--chip-accent={option.theme.accent}
+                    style:--chip-active-ink={option.theme.accentInk}
+                    style:--chip-panel={option.theme.panel}
+                    style:--chip-panel-ink={option.theme.panelInk}
                 >
-                    <span>All</span>
-                    <span class="tabular-nums">{total}</span>
+                    <span class="chip-name">{option.name}</span>
+                    <span class="chip-count">{option.count}</span>
                 </button>
-                {#each factions as option (option.name)}
-                    <button
-                        type="submit"
-                        name="faction"
-                        value={option.name}
-                        class:active={selectedFaction === option.name}
-                        data-faction-chip={option.name}
-                        aria-pressed={selectedFaction === option.name}
-                        aria-label={`Show ${option.name} toys, ${option.count} items`}
-                        onclick={(event) => {
-                            event.preventDefault();
-                            selectFaction(option.name);
-                        }}
-                        style:--chip-accent={option.theme.accent}
-                        style:--chip-active-ink={option.theme.accentInk}
-                        style:--chip-panel={option.theme.panel}
-                    >
-                        <span>{option.name}</span>
-                        <span class="tabular-nums">{option.count}</span>
-                    </button>
-                {/each}
-                {#if hasActiveFilters}
-                    <a class="reset-chip" href="/toys" onclick={resetFilters}>Reset filters</a>
-                {/if}
-            </div>
+            {/each}
         </div>
     </div>
 </form>
 
 <style>
-    .filter-deck {
+    .controls {
         position: relative;
         z-index: 5;
-        margin-bottom: clamp(0.9rem, 2vw, 1.35rem);
-        padding: var(--toys-bw-xl, 5px);
-        background: var(--toys-ink, #050308);
-        clip-path: polygon(
-            0 0,
-            calc(100% - var(--toys-cut, 14px)) 0,
-            100% var(--toys-cut, 14px),
-            100% 100%,
-            0 100%
-        );
-        /* Sticker offset: accent under-stroke, then the hard ink offset. */
-        filter:
-            drop-shadow(3px 3px 0 var(--accent, #ff4f9a))
-            drop-shadow(var(--toys-shadow-lg, 7px 7px 0 #050308));
+        margin-bottom: 18px;
     }
 
-    .deck-fill {
-        position: relative;
-        display: grid;
-        /* minmax(0, …) so the chip row can never widen the track (and the
-           page) past the deck. */
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0.7rem;
-        padding:
-            clamp(0.8rem, 1.7vw, 1rem)
-            clamp(0.55rem, 1.4vw, 0.75rem)
-            calc(clamp(0.55rem, 1.4vw, 0.75rem) + 0.75rem);
-        background: color-mix(in srgb, var(--page-field-deep), #050308 34%);
-        clip-path: polygon(
-            0 0,
-            calc(100% - max(var(--toys-cut, 14px) - var(--toys-bw-xl, 5px), 0px)) 0,
-            100% max(var(--toys-cut, 14px) - var(--toys-bw-xl, 5px), 0px),
-            100% 100%,
-            0 100%
-        );
-    }
-
-    /* Stepped shade band: halftone strip along the deck's bottom inner edge,
-       with a solid deep step at the very bottom. */
-    .deck-fill::after {
-        content: "";
-        position: absolute;
-        inset: auto 0 0;
-        height: 0.75rem;
-        background-color: color-mix(in srgb, var(--page-field-deep), #050308 calc(34% + var(--toys-shade-mix, 30%)));
-        background-image:
-            var(--toys-halftone),
-            linear-gradient(color-mix(in srgb, var(--page-field-deep), #050308 calc(34% + var(--toys-shade-mix-2, 48%))) 0 0);
-        background-size:
-            var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px),
-            100% 3px;
-        background-position: 0 0, left bottom;
-        background-repeat: repeat, no-repeat;
-        pointer-events: none;
-    }
-
-    /* Corner shade wedge rising off the band, bottom-right. */
-    .deck-fill::before {
-        content: "";
-        position: absolute;
-        right: 0;
-        bottom: 0.75rem;
-        width: min(32%, 6rem);
-        height: 2.6rem;
-        background-color: color-mix(in srgb, var(--page-field-deep), #050308 calc(34% + var(--toys-shade-mix, 30%)));
-        background-image: var(--toys-halftone);
-        background-size: var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px);
-        clip-path: polygon(100% 0, 100% 100%, 0 100%);
-        pointer-events: none;
-    }
-
-    /* One compact bar: search cell + faction chips (+ inline reset). */
-    .control-bar {
-        position: relative;
-        z-index: 1;
-        min-width: 0;
+    /* Single-layer aligned bar matching Blogs' ArchiveControls: search console
+       and faction chips share the exact 40px height, 2px border, and zero layout shift. */
+    .controls-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.55rem;
-    }
-
-    .control-cell {
-        display: grid;
+        justify-content: space-between;
+        gap: 10px 16px;
         min-width: 0;
-        flex: 1 1 100%;
     }
 
-    /* Console slot: a distinctly darker inset than the deck around it. The
-       bottom inner edge carries the recess's deep step. */
-    .search-field {
-        position: relative;
+    /* ------------------------------------------------------------- search */
+    .search-box {
+        --search-border: color-mix(in srgb, var(--accent, #ff4f9a), var(--toys-ink, #050308) 32%);
+        flex: 0 1 320px;
+        width: 320px;
+        min-width: 0;
         display: flex;
-        min-width: 0;
-        overflow: hidden;
-        background-color: color-mix(in srgb, var(--page-field-deep, #24214c), #050308 62%);
-        border: var(--toys-bw-md, 3px) solid var(--toys-ink, #050308);
+        align-items: center;
+        height: 40px;
+        padding-left: 11px;
+        background: color-mix(in srgb, var(--page-field-deep), #ffffff 10%);
+        border: var(--site-bw-sm, 2px) solid var(--search-border);
         border-radius: 0;
-        box-shadow:
-            var(--toys-shadow-sm, 3px 3px 0 #050308),
-            inset 0 -3px 0 color-mix(in srgb, var(--page-field-deep, #24214c), #050308 80%);
-        transition:
-            border-color 140ms ease,
-            box-shadow 140ms ease;
+        transition: border-color 110ms;
     }
 
-    /* Specular strip along the field's top edge. */
-    .search-field::before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto;
-        z-index: 1;
-        height: var(--toys-spec-h, 3px);
-        background: var(--toys-spec, color-mix(in srgb, #ffffff 35%, transparent));
-        pointer-events: none;
+    .search-box:focus-within {
+        border-color: var(--accent);
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
     }
 
     .search-icon {
-        position: absolute;
-        top: 50%;
-        left: 0.9rem;
-        width: 1.1rem;
-        height: 1.1rem;
-        color: color-mix(in srgb, var(--muted, #eaf5ff), transparent 35%);
-        transform: translateY(-50%);
-        pointer-events: none;
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        margin-right: 8px;
+        color: color-mix(in srgb, var(--muted, #eaf5ff), transparent 24%);
     }
 
-    input {
-        flex: 1 1 0;
-        width: 0;
+    .search-box input {
+        flex: 1;
         min-width: 0;
-        min-height: 2.75rem;
-        padding: 0.62rem 0.85rem 0.62rem 2.55rem;
+        border: 0;
+        background: transparent;
+        padding: 6px 6px 6px 0;
         color: var(--ink, #fff7f8);
         caret-color: var(--accent);
-        background: transparent;
-        border: 0;
-        border-radius: 0;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: 14px;
+        font-weight: 550;
         box-shadow: none;
-        font-size: 1rem;
     }
 
-    input::placeholder {
-        color: color-mix(in srgb, var(--muted, #eaf5ff), transparent 45%);
+    .search-box input::placeholder {
+        color: color-mix(in srgb, var(--muted, #eaf5ff), transparent 32%);
         opacity: 1;
     }
 
-    .search-field:focus-within {
-        border-color: var(--accent);
+    .search-box input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
     }
 
-    /* Chips wrap at every width: a handful of factions never needs a hidden
-       scroller, and every option stays visible on a phone. */
+    .search-box input:focus-visible,
+    .search-clear:focus-visible,
+    .search-submit:focus-visible {
+        outline: none;
+    }
+
+    .search-clear,
+    .search-submit {
+        display: grid;
+        place-items: center;
+        align-self: stretch;
+        min-width: 36px;
+        border: 0;
+        background: transparent;
+        color: color-mix(in srgb, var(--muted, #eaf5ff), transparent 20%);
+        cursor: pointer;
+        transition:
+            background-color 110ms,
+            color 110ms;
+    }
+
+    .search-clear:hover {
+        background: color-mix(in srgb, var(--page-field-deep), #050308 32%);
+        color: var(--ink, #fff7f8);
+    }
+
+    .search-submit {
+        border-left: var(--site-bw-sm, 2px) solid var(--search-border);
+        background: color-mix(in srgb, var(--page-field-deep), #050308 35%);
+        color: var(--ink, #fff7f8);
+    }
+
+    .search-box:focus-within .search-submit {
+        border-left-color: var(--accent);
+    }
+
+    .search-submit:hover {
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .search-clear:focus-visible,
+    .search-submit:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -3px;
+    }
+
+    /* -------------------------------------------------------- faction bar */
+    /* Beveled cel-shaded badges matching Factions.svelte: 2px ink border, hard
+       offset shadow, top specular strip, and bottom shade line. Chips stay
+       completely stationary on hover, active, and press (zero movement). */
     .chip-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0.55rem;
-        flex: 1 1 100%;
+        gap: 8px;
         min-width: 0;
-    }
-
-    .no-js-only {
-        display: none;
-    }
-
-    .no-js-search-actions {
-        flex: 0 0 auto;
-        align-items: stretch;
-        min-width: 0;
-    }
-
-    .no-js-search-actions button,
-    .no-js-search-actions a {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 2.75rem;
-        padding: 0.45rem 0.75rem;
-        color: var(--accent-ink);
-        background: var(--accent);
-        border: 0;
-        border-left: 3px solid var(--toys-ink, #050308);
-        border-radius: 0;
-        box-shadow: none;
-        font-size: 0.9rem;
-        font-weight: 800;
-        line-height: 1;
-        white-space: nowrap;
-    }
-
-    .no-js-search-actions a {
-        color: #f2eff8;
-        background: var(--toys-ink, #050308);
     }
 
     .chip-row button {
         --chip-accent: var(--accent);
         --chip-active-ink: var(--accent-ink);
-        --chip-panel: #25101d;
+        --chip-panel: #42132f;
+        --chip-panel-ink: #fff2f8;
+        --chip-bg: var(--chip-panel);
+        --chip-spec: color-mix(in srgb, var(--chip-accent) 42%, #ffffff 16%);
 
         position: relative;
         display: inline-flex;
         align-items: center;
-        gap: 0.55rem;
+        justify-content: center;
+        gap: 7px;
         flex: 0 0 auto;
-        min-height: 2.75rem;
-        padding: 0.42rem 0.62rem;
-        color: var(--ink);
-        background: color-mix(in srgb, var(--chip-panel), #07050d 42%);
-        border: var(--toys-bw-sm, 2px) solid var(--toys-ink, #050308);
+        box-sizing: border-box;
+        height: 40px;
+        padding: 1px 12px 0;
+        overflow: hidden;
+        color: var(--chip-panel-ink);
+        background: var(--chip-bg);
+        border: var(--site-bw-sm, 2px) solid var(--toys-ink, #050308);
         border-radius: 0;
         box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
         font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
-        font-size: 0.875rem;
+        font-size: 13.5px;
         font-weight: 800;
-        /* Held-frame snaps: two steps, no easing, like limited animation. */
+        letter-spacing: 0.02em;
+        line-height: 1;
+        cursor: pointer;
         transition:
-            transform 120ms steps(2, jump-end),
-            color 120ms steps(1, jump-end),
-            background-color 120ms steps(1, jump-end),
-            border-color 120ms steps(1, jump-end),
-            box-shadow 120ms steps(2, jump-end);
+            color 110ms,
+            background-color 110ms,
+            opacity 110ms;
     }
 
-    .chip-row button:active {
-        transform: translate(1px, 1px);
-        box-shadow: 1px 1px 0 var(--toys-ink, #050308);
-    }
-
-    /* Specular strip along the chip's top edge. */
+    /* Specular strip along the chip's top edge (matches Factions.svelte). */
     .chip-row button::before {
-        content: "";
+        content: '';
         position: absolute;
         inset: 0 0 auto;
         height: var(--toys-spec-h, 3px);
-        background: var(--toys-spec, color-mix(in srgb, #ffffff 35%, transparent));
+        background: var(--chip-spec);
         pointer-events: none;
     }
 
-    /* Shade line along the chip's bottom edge; swaps to darkened accent when
-       the chip fills with accent. */
+    /* Shade line along the chip's bottom edge: darkened chip fill. */
     .chip-row button::after {
-        content: "";
+        content: '';
         position: absolute;
         inset: auto 0 0;
         height: var(--toys-rim-h, 2px);
-        background: color-mix(in srgb, var(--chip-panel), #07050d 72%);
+        background: color-mix(in srgb, var(--chip-bg), var(--toys-ink, #050308) 30%);
         pointer-events: none;
     }
 
-    .chip-row button span:last-child:not(:only-child) {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 1.45rem;
-        height: 1.5rem;
-        padding: 0.08rem 0.38rem 0;
-        color: var(--chip-active-ink);
-        background: var(--chip-accent);
-        border-radius: 0;
+    .chip-name {
+        line-height: 1;
+    }
+
+    .chip-count {
+        min-width: 1.55em;
+        padding: 2px 5px;
+        background: color-mix(in srgb, var(--toys-ink, #050308), transparent 58%);
+        color: var(--chip-panel-ink);
+        font-family: CommitMono, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .chip-row button.is-zero {
+        opacity: 0.62;
     }
 
     .chip-row button.active {
+        --chip-bg: var(--chip-accent);
+        --chip-spec: var(--toys-spec, color-mix(in srgb, #ffffff 35%, transparent));
         color: var(--chip-active-ink);
-        background: var(--chip-accent);
-        transform: translate(-1px, -1px);
-        box-shadow: 4px 4px 0 var(--toys-ink, #050308);
+        opacity: 1;
     }
 
-    .chip-row button.active::after {
-        background: color-mix(in srgb, var(--chip-accent), var(--toys-ink, #050308) 30%);
-    }
-
-    .chip-row button.active span:last-child:not(:only-child) {
+    .chip-row button.active .chip-count {
+        background: color-mix(in srgb, var(--chip-active-ink), transparent 82%);
         color: var(--chip-active-ink);
-        background: #fff7f8;
     }
 
-    /* Hover/focus keep the light ink on the dark panel — the accent only
-       edges the border. Active chips keep their dark ink on the accent fill. */
     .chip-row button:focus-visible {
         outline: 3px solid #ffffff;
-        outline-offset: 3px;
-        color: var(--ink);
-        background: color-mix(in srgb, var(--chip-panel), #07050d 20%);
-        border-color: var(--chip-accent);
-    }
-
-    .chip-row button.active:focus-visible {
-        color: var(--chip-active-ink);
-        background: color-mix(in srgb, var(--chip-accent), white 8%);
-        border-color: var(--toys-ink, #050308);
-    }
-
-    .reset-chip {
-        display: inline-flex;
-        align-items: center;
-        flex: 0 0 auto;
-        min-height: 2.75rem;
-        padding: 0.42rem 0.75rem;
-        color: var(--ink);
-        background: transparent;
-        border: var(--toys-bw-sm, 2px) dashed color-mix(in srgb, var(--muted), transparent 30%);
-        border-radius: 0;
-        font-size: 0.85rem;
-        font-weight: 750;
-        line-height: 1;
-        text-decoration: none;
-        white-space: nowrap;
-        transition:
-            border-color 140ms ease,
-            color 140ms ease,
-            background-color 140ms ease;
-    }
-
-    .reset-chip:focus-visible {
-        outline: 3px solid #ffffff;
-        outline-offset: 3px;
-        border-color: var(--accent);
-        color: var(--accent);
-        border-style: solid;
+        outline-offset: 2px;
     }
 
     @media (hover: hover) {
-        .chip-row button:hover {
-            color: var(--ink);
-            background: color-mix(in srgb, var(--chip-panel), #07050d 20%);
-            border-color: var(--chip-accent);
-            transform: translate(-1px, -1px);
-            box-shadow: 4px 4px 0 var(--toys-ink, #050308);
-        }
-
-        .chip-row button.active:hover {
-            color: var(--chip-active-ink);
-            background: color-mix(in srgb, var(--chip-accent), white 8%);
-            border-color: var(--toys-ink, #050308);
-        }
-
-        .reset-chip:hover {
-            border-color: var(--accent);
-            color: var(--accent);
+        .chip-row button:not(.active):hover {
+            --chip-bg: color-mix(in srgb, var(--chip-panel), var(--chip-accent) 34%);
+            --chip-spec: color-mix(in srgb, var(--chip-accent) 68%, #ffffff 24%);
+            opacity: 1;
         }
     }
 
-    @media (max-width: 720px) {
-        .filter-deck {
-            filter:
-                drop-shadow(2px 2px 0 var(--accent, #ff4f9a))
-                drop-shadow(4px 4px 0 #050308);
+    @media (max-width: 760px) {
+        .controls {
+            margin-bottom: 14px;
         }
 
-        .deck-fill {
-            gap: 0.5rem;
-            padding-bottom: calc(0.55rem + 0.75rem);
+        .controls-row {
+            gap: 8px;
         }
 
-        input {
-            min-height: 2.75rem;
-            padding: 0.48rem 0.65rem 0.48rem 2.05rem;
-            font-size: 1rem;
+        .search-box {
+            flex: 1 1 100%;
+            width: 100%;
+            height: 44px;
         }
 
-        .search-icon {
-            left: 0.7rem;
-            width: 0.95rem;
-            height: 0.95rem;
+        .search-box input {
+            font-size: 16px;
+        }
+
+        .search-clear,
+        .search-submit {
+            min-width: 44px;
         }
 
         .chip-row {
-            gap: 0.42rem;
+            flex: 1 1 100%;
+            gap: 7px;
         }
 
         .chip-row button {
-            gap: 0.42rem;
-            padding: 0.34rem 0.58rem;
-            box-shadow: 2px 2px 0 var(--toys-ink, #050308);
-        }
-    }
-
-    @media (min-width: 48rem) {
-        /* Single bar: capped search on the left, chips wrap in the rest. */
-        .control-cell {
-            flex: 0 1 18rem;
-            min-width: 12rem;
-        }
-
-        .chip-row {
-            flex: 1 1 auto;
-        }
-    }
-
-    @media (min-width: 48rem) and (max-width: 99.999rem) {
-        .deck-fill {
-            gap: 0.5rem;
-            padding: 0.7rem 0.55rem calc(0.55rem + 0.75rem);
+            height: 38px;
+            padding: 1px 10px 0;
+            font-size: 13px;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        input,
-        button,
-        .reset-chip,
-        .search-field {
+        .search-box,
+        .search-clear,
+        .search-submit,
+        .chip-row button {
             transition: none;
-            animation: none;
         }
     }
 </style>

@@ -156,6 +156,7 @@
         color: #ffda65;
         background: rgba(0, 0, 0, 0.4);
         border-radius: 0;
+        font-family: CommitMono, monospace;
     }
 
     .empty-state a {
@@ -189,12 +190,24 @@
         pointer-events: none;
     }
 
+    /* Shade line along the button's bottom edge. */
+    .empty-state a::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: var(--toys-rim-h, 2px);
+        background: color-mix(in srgb, var(--accent), var(--toys-ink, #050308) 30%);
+        pointer-events: none;
+    }
+
     .empty-state a:focus-visible {
-        outline: none;
-        border-color: var(--accent);
-        box-shadow:
-            var(--toys-shadow-sm, 3px 3px 0 #050308),
-            inset 0 0 0 2px var(--accent);
+        outline: 3px solid #ffffff;
+        outline-offset: 3px;
+    }
+
+    .empty-state a:active {
+        transform: translate(2px, 2px);
+        box-shadow: none;
     }
 
     @media (hover: hover) {

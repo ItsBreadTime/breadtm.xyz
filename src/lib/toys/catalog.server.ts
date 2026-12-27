@@ -72,6 +72,18 @@ export function listToys(): Toy[] {
 export function getToy(slug: string, requestedImageKey = ''): ToyDetailMetadata | null {
     if (!metadataBySlug.has(slug)) return null;
     const images = imageSetsFor(slug);
+    const ordered = [...metadataBySlug.entries()]
+        .map(([entrySlug, meta]) => ({
+            slug: entrySlug,
+            name: (meta.name as string | undefined) || entrySlug,
+            faction: meta.faction as string | undefined,
+            order: meta.order
+        }))
+        .sort(compareToys);
+    const index = ordered.findIndex((entry) => entry.slug === slug);
+    const prevEntry = index > 0 ? ordered[index - 1] : undefined;
+    const nextEntry = index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : undefined;
+
     return {
         ...metadataFor(slug),
         slug,
@@ -79,6 +91,8 @@ export function getToy(slug: string, requestedImageKey = ''): ToyDetailMetadata 
         placeholders: placeholders[slug] ?? {},
         originals: originals[slug] ?? {},
         initialImageIndex: Math.max(0, images.sortedImageKeys.indexOf(requestedImageKey)),
-        hasNotes: hasNotes(slug)
+        hasNotes: hasNotes(slug),
+        prev: prevEntry ? { slug: prevEntry.slug, name: prevEntry.name, faction: prevEntry.faction } : undefined,
+        next: nextEntry ? { slug: nextEntry.slug, name: nextEntry.name, faction: nextEntry.faction } : undefined
     };
 }

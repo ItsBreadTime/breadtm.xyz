@@ -534,9 +534,10 @@
         border: 2px solid var(--lightbox-accent);
         border: 2px solid color-mix(in srgb, var(--lightbox-accent), white 38%);
         border-radius: 0;
-        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-family: CommitMono, monospace;
         font-size: 0.78rem;
-        font-weight: 800;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
         line-height: 1;
         cursor: pointer;
     }
@@ -642,13 +643,14 @@
     .lightbox-nav:focus-visible,
     .lightbox-zoom-readout:focus-visible,
     .lightbox-thumb:focus-visible {
-        outline: none;
-        border-color: var(--lightbox-accent);
+        outline: 3px solid #ffffff;
+        outline-offset: 2px;
     }
 
     @media (hover: hover) {
-        .lightbox-action:hover,
-        .lightbox-nav:hover {
+        .lightbox-action:not(:disabled):hover,
+        .lightbox-nav:hover,
+        .lightbox-zoom-readout:not(:disabled):hover {
             color: #050308;
             background: var(--lightbox-accent);
             background: color-mix(in srgb, var(--lightbox-accent), white 18%);

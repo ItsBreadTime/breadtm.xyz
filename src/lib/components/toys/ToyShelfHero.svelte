@@ -61,10 +61,9 @@
         gap: 7px;
         height: 36px;
         padding: 0 12px;
-        border: 2px solid color-mix(in srgb, var(--accent, #ff4f9a), var(--toys-ink, #050308) 45%);
+        border: 1.5px solid color-mix(in srgb, var(--accent, #ff4f9a), transparent 55%);
         background: color-mix(in srgb, var(--page-field), #050308 35%);
         color: var(--muted, #eaf5ff);
-        box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
         font-family: CommitMono, monospace;
         font-size: 12px;
         font-weight: 700;

@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Component, Snippet } from 'svelte';
+    import Factions from './Factions.svelte';
 
     let {
         slug = '',
@@ -31,20 +32,30 @@
 
 <div class="detail-panel">
     <div class="panel-band" aria-hidden="true"></div>
-    <dl class="meta-list">
-        {#if year}
-            <div class="meta-row">
-                <dt>Year</dt>
-                <dd>{year}</dd>
-            </div>
-        {/if}
-        {#if faction}
-            <div class="meta-row">
-                <dt>Faction</dt>
-                <dd>{faction}</dd>
-            </div>
-        {/if}
-    </dl>
+    {#if year || faction}
+        <dl class="meta-list" class:has-description={Boolean(description)}>
+            {#if faction}
+                <div class="meta-row meta-row-faction">
+                    <dt>Faction</dt>
+                    <dd>
+                        <a
+                            class="faction-link"
+                            href={`/toys?faction=${encodeURIComponent(faction)}`}
+                            aria-label={`Filter shelf by ${faction} toys`}
+                        >
+                            <Factions {faction} />
+                        </a>
+                    </dd>
+                </div>
+            {/if}
+            {#if year}
+                <div class="meta-row meta-row-year">
+                    <dt>Year</dt>
+                    <dd class="year-value">{year}</dd>
+                </div>
+            {/if}
+        </dl>
+    {/if}
     {#if description}
         <div class="detail-description">
             <div>{@html description}</div>
@@ -142,38 +153,31 @@
         pointer-events: none;
     }
 
-    /* Corner shade wedge rising off the band, bottom-right. */
-    .detail-panel::before,
-    .notes-panel::before {
-        content: "";
-        position: absolute;
-        right: 0;
-        bottom: 0.6rem;
-        width: min(28%, 4.5rem);
-        height: 2rem;
-        background-color: color-mix(in srgb, var(--detail-field-deep), #050308 calc(25% + var(--toys-shade-mix, 30%)));
-        background-image: var(--toys-halftone);
-        background-size: var(--toys-halftone-size, 8px) var(--toys-halftone-size, 8px);
-        clip-path: polygon(100% 0, 100% 100%, 0 100%);
-        pointer-events: none;
-    }
-
     .meta-list {
         position: relative;
         z-index: 1;
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
-        border-block: 2px solid var(--panel-line, var(--toys-ink, #050308));
+        align-items: stretch;
+        margin: 0;
+    }
+
+    .meta-list.has-description {
+        padding-bottom: 0.55rem;
+        border-bottom: 2px solid var(--panel-line, var(--toys-ink, #050308));
     }
 
     .meta-row {
         display: inline-flex;
-        align-items: baseline;
-        gap: 0.42rem;
+        align-items: center;
+        gap: 0.55rem;
         flex: 1 1 auto;
         min-width: 0;
-        padding: 0.42rem 0.72rem;
+        padding: 0.35rem 0.72rem;
+    }
+
+    .meta-row:first-child {
+        padding-left: 0;
     }
 
     .meta-row + .meta-row {
@@ -190,21 +194,48 @@
     }
 
     dd {
+        margin: 0;
         overflow-wrap: anywhere;
         color: var(--detail-accent);
         font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
-        font-size: 0.92rem;
+        font-size: 0.94rem;
         font-weight: 800;
         line-height: 1.05;
+    }
+
+    .year-value {
+        font-family: CommitMono, monospace;
+        font-size: 0.92rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+    }
+
+    .faction-link {
+        --badge-height: 1.7rem;
+        --badge-padding-inline: 0.5rem;
+        --badge-font-size: 0.78rem;
+        --badge-shadow: 2px 2px 0 #050308;
+        display: inline-flex;
+        text-decoration: none;
+    }
+
+    .faction-link:focus-visible {
+        outline: 3px solid #ffffff;
+        outline-offset: 3px;
+    }
+
+    @media (hover: hover) {
+        .faction-link:hover :global(.faction-badge) {
+            filter: brightness(1.08);
+        }
     }
 
     .detail-description {
         position: relative;
         z-index: 1;
-        margin-top: 0.62rem;
-        padding-top: 0.58rem;
+        margin-top: 0.65rem;
         color: var(--detail-muted);
-        border-top: 2px solid var(--panel-line, var(--toys-ink, #050308));
     }
 
     .detail-description div {
@@ -227,6 +258,7 @@
     .prose-content-wrapper {
         position: relative;
         z-index: 1;
+        max-width: 68ch;
     }
 
     .prose-content-wrapper :global(*:first-child) {
@@ -238,7 +270,13 @@
     }
 
     .notes-panel :global(h1),
-    .notes-panel :global(h2),
+    .notes-panel :global(h2) {
+        color: var(--detail-ink);
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        font-weight: 800;
+        letter-spacing: 0;
+    }
+
     .notes-panel :global(h3) {
         color: var(--detail-ink);
         font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
@@ -258,8 +296,8 @@
     }
 
     .notes-caption {
-        max-width: 26rem;
-        padding: 0.6rem 0.85rem 0.7rem;
+        width: 100%;
+        padding: 0.65rem 0.9rem 0.75rem;
         color: #1a1208;
         background: #ffda65;
         border: 3px solid var(--toys-ink, #050308);
@@ -283,7 +321,7 @@
     }
 
     .notes-panel :global(p) {
-        color: var(--detail-muted);
+        color: var(--detail-ink);
         line-height: 1.65;
         text-wrap: pretty;
     }
@@ -335,6 +373,7 @@
         color: #ffda65;
         background-color: var(--toys-ink, #050308);
         border-radius: 0;
+        font-family: CommitMono, monospace;
         font-size: 0.9em;
     }
 
@@ -342,6 +381,7 @@
         border: 2px solid var(--toys-ink, #050308);
         border-radius: 0;
         box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
+        font-family: CommitMono, monospace;
     }
 
     .prose :global(blockquote) {
@@ -385,8 +425,12 @@
             flex-direction: column;
             align-items: flex-start;
             justify-content: center;
-            gap: 0.18rem;
-            padding: 0.48rem 0.5rem;
+            gap: 0.25rem;
+            padding: 0.35rem 0.6rem;
+        }
+
+        .meta-row:first-child {
+            padding-left: 0;
         }
 
         dt {
@@ -403,7 +447,6 @@
 
         .detail-description {
             margin-top: 0.55rem;
-            padding-top: 0.55rem;
         }
 
         .detail-description div {

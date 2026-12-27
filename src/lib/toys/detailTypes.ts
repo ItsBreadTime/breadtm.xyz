@@ -1,5 +1,11 @@
 import type { Component } from 'svelte';
 
+export interface ToyNeighbour {
+    slug: string;
+    name: string;
+    faction?: string;
+}
+
 export interface ToyDetailMetadata {
     name?: string;
     slug: string;
@@ -15,6 +21,9 @@ export interface ToyDetailMetadata {
     initialImageIndex: number;
     /** False when the Markdown body is empty or still the placeholder stub. */
     hasNotes: boolean;
+    /** Adjacent toys in shelf order for sequential browsing. */
+    prev?: ToyNeighbour;
+    next?: ToyNeighbour;
 }
 
 export interface ToyDetailData {

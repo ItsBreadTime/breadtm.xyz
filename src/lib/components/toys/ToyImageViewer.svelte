@@ -303,6 +303,28 @@
                             </div>
                         {/if}
                     </div>
+                    {#if sortedImageKeys.length > 0}
+                        <div class="stage-bar">
+                            <span class="stage-counter" aria-live="polite">
+                                {#if sortedImageKeys.length > 1}
+                                    <b>{currentImageKeyIndex + 1}</b> / {sortedImageKeys.length}
+                                {:else}
+                                    1 photo
+                                {/if}
+                            </span>
+                            <button
+                                type="button"
+                                class="stage-inspect-btn"
+                                onclick={() => openEnlargedImage(currentImageKeyIndex)}
+                                aria-label="Open full-screen zoom viewer for image {currentImageKeyIndex + 1}"
+                            >
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="square" stroke-linejoin="miter" stroke-width="2.4" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                                </svg>
+                                <span>Inspect</span>
+                            </button>
+                        </div>
+                    {/if}
                 </div>
                 
                 <ToyThumbnailRail
@@ -379,6 +401,103 @@
         box-shadow: var(--toys-shadow-md, 5px 5px 0 #050308);
     }
 
+    .image-frame:has(:global(.stage-trigger:focus-visible)) {
+        outline: 3px solid var(--detail-accent);
+        outline-offset: 3px;
+    }
+
+    .stage-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.45rem 0.65rem;
+        background: color-mix(in srgb, var(--detail-field-deep), #050308 32%);
+        border-top: 3px solid var(--toys-ink, #050308);
+    }
+
+    .stage-counter {
+        color: var(--detail-muted);
+        font-family: CommitMono, monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+        line-height: 1;
+    }
+
+    .stage-counter b {
+        color: var(--detail-accent);
+        font-weight: 700;
+    }
+
+    .stage-inspect-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        min-height: 2.15rem;
+        padding: 0.32rem 0.7rem;
+        overflow: hidden;
+        color: var(--detail-accent-ink, #050308);
+        background: var(--detail-accent);
+        border: 2px solid var(--toys-ink, #050308);
+        border-radius: 0;
+        box-shadow: 2px 2px 0 var(--toys-ink, #050308);
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1;
+        cursor: pointer;
+        transition:
+            transform 120ms ease-out,
+            box-shadow 120ms ease-out,
+            background-color 120ms ease;
+    }
+
+    .stage-inspect-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: var(--toys-spec-h, 3px);
+        background: var(--toys-spec, color-mix(in srgb, #ffffff 35%, transparent));
+        pointer-events: none;
+    }
+
+    .stage-inspect-btn::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: var(--toys-rim-h, 2px);
+        background: color-mix(in srgb, var(--detail-accent), var(--toys-ink, #050308) 30%);
+        pointer-events: none;
+    }
+
+    .stage-inspect-btn svg {
+        width: 0.9rem;
+        height: 0.9rem;
+        flex: none;
+    }
+
+    .stage-inspect-btn:focus-visible {
+        outline: 3px solid #ffffff;
+        outline-offset: 2px;
+    }
+
+    .stage-inspect-btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: none;
+    }
+
+    @media (hover: hover) {
+        .stage-inspect-btn:hover {
+            background: color-mix(in srgb, var(--detail-accent), white 14%);
+            transform: translate(-1px, -1px);
+            box-shadow: 3px 3px 0 var(--toys-ink, #050308);
+        }
+    }
+
     .image-stage {
         touch-action: pan-y pinch-zoom;
         overscroll-behavior-x: auto;
@@ -425,7 +544,7 @@
         min-width: 2.75rem;
         min-height: 2.75rem;
         padding: 0.5rem;
-        color: #050308;
+        color: var(--detail-accent-ink, #050308);
         background: var(--detail-accent);
         border: 3px solid var(--toys-ink, #050308);
         border-radius: 0;
@@ -479,8 +598,13 @@
     }
 
     .viewer-nav:focus-visible {
-        outline: 3px solid var(--detail-ink);
+        outline: 3px solid #ffffff;
         outline-offset: 3px;
+    }
+
+    .viewer-nav-overlay:active {
+        transform: translateY(-50%) translate(2px, 2px);
+        box-shadow: none;
     }
 
     /* With a mouse the plates stay off the photo until the pointer (or
@@ -548,9 +672,9 @@
         }
 
         .image-stage {
-            height: calc(100vh - 12rem);
-            height: calc(100dvh - 12rem);
-            min-height: 0;
+            height: calc(100vh - 15rem);
+            height: calc(100dvh - 15rem);
+            min-height: 24rem;
             max-height: none;
             aspect-ratio: auto;
         }
