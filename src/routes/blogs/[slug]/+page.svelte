@@ -6,11 +6,11 @@
 	import ArticleLightbox from '$lib/publishing/ArticleLightbox.svelte';
 	import Icon from '$lib/publishing/Icon.svelte';
 	import PostTags from '$lib/publishing/PostTags.svelte';
-	import { dateLabel, SITE_URL, topicColor } from '$lib/publishing/model';
+	import { dateLabel, SITE_URL } from '$lib/publishing/model';
 	import type { Post } from '$lib/publishing/types';
 	let { data }: { data: PageData } = $props();
 	const Article = $derived(data.Article);
-	const tag = $derived(data.post.accent ?? topicColor(data.post.topics[0]));
+	const tag = $derived(data.post.accent);
 	let proseEl = $state<HTMLElement>();
 	let lightbox = $state<{ images: { src: string; alt: string }[]; index: number } | null>(null);
 

@@ -34,6 +34,10 @@ package-lock.json
 # Local discard pile
 /recyclingBin/
 
+# Local blog design fixtures (see src/content/articles/README.md)
+/src/content/articles/example-*/
+/static/blogs/examples/
+
 # AI tooling
 /.zcodeignore
 /.impeccable
