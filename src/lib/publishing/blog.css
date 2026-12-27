@@ -3,7 +3,7 @@
    FIRST VIEWPORT: blue journal with date rail; quiet article with broad title and date column.
    USER OVERRIDES: square corners, flat colors; lavender-gray light only; tag colours, hard shadows, pressable cards.
    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance. */
-.blog-scene { --canvas:#e6e3ef; --heading:#171122; --ink:#332b43; --muted:#645a74; --rule:#171122; --accent:#6638c8; --notice:#d9d2e8; --concealed:#d3c9e5; min-height:100dvh; background:var(--canvas); color:var(--ink); font-family:Inter,'Inter Fallback',sans-serif; }
+.blog-scene { --canvas:#e6e3ef; --heading:#171122; --ink:#332b43; --muted:#645a74; --rule:#171122; --accent:#6638c8; --notice:#d9d2e8; --concealed:#d3c9e5; min-height:100dvh; background:var(--canvas); color:var(--ink); font-family:'Exo 2','Exo 2 Fallback',sans-serif; }
 .blog-scene *, .blog-scene *::before, .blog-scene *::after { border-radius:0; }
 .blog-scene ::selection { background:#497dff; color:#fff; }
 .blog-scene :focus-visible { outline:3px solid var(--accent); outline-offset:5px; }
@@ -32,7 +32,7 @@
 .blog-scene .post-tags > * { padding:1px 7px; border:2px solid var(--site-outline); background:var(--tag,#f2eff8); color:#08080c; font-size:12px; font-weight:750; line-height:1.4; }
 .blog-scene .post-tags .interactive { background:#6337d8; color:#fff; }
 .blog-scene .date-rail { display:flex; flex-direction:column; align-items:center; gap:2px; padding:16px 4px 10px; background:#6337d8; color:#fff; line-height:1; }
-.blog-scene .date-rail strong { font-size:24px; line-height:1.05; font-weight:850; font-variant-numeric:tabular-nums; }
+.blog-scene .date-rail strong { font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:21px; line-height:1.05; font-weight:800; font-variant-numeric:tabular-nums; }
 .blog-scene .date-rail span { font-size:12px; font-weight:650; text-transform:uppercase; }
 
 /* Header card: the article opens as the card that was clicked, tinted by its first tag. */
@@ -46,10 +46,10 @@
 .blog-scene .article-cover figcaption { justify-self:stretch; padding:6px 12px; background:#08080c; color:#c8cbd1; font-size:13px; }
 .blog-scene .article-card-body { display:grid; grid-template-columns:116px minmax(0,1fr); }
 .blog-scene .article-card-body .date-rail { gap:6px; padding:24px 8px 14px; border-right:3px solid var(--site-outline); }
-.blog-scene .article-card-body .date-rail strong { font-size:54px; letter-spacing:-.03em; }
+.blog-scene .article-card-body .date-rail strong { font-size:44px; letter-spacing:0; }
 .blog-scene .article-card-body .date-rail span { font-size:16px; font-weight:750; letter-spacing:.04em; }
 .blog-scene .article-title-group { min-width:0; padding:22px 28px 24px; display:flex; flex-direction:column; justify-content:flex-end; gap:14px; }
-.blog-scene .article-title-group h1 { color:#08080c; font-size:clamp(38px,5.2vw,76px); line-height:1.02; font-weight:900; letter-spacing:-.035em; text-wrap:balance; margin:0; overflow-wrap:break-word; }
+.blog-scene .article-title-group h1 { color:#08080c; font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(30px,4.2vw,60px); line-height:1.08; font-weight:800; letter-spacing:0; text-wrap:balance; margin:0; overflow-wrap:break-word; }
 .blog-scene .article-deck { margin:0; color:#1d1826; font-size:clamp(19px,1.9vw,25px); line-height:1.4; max-width:50ch; text-wrap:pretty; }
 .blog-scene .article-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; color:#2b2533; font-size:14px; line-height:1.5; }
 /* Compact masthead: one short band, no date rail, so a reference document starts near the top. */
@@ -58,7 +58,7 @@
 .blog-scene .compact .article-card { margin-top:12px; box-shadow:var(--site-shadow-md); }
 .blog-scene .compact .article-card-body { display:block; }
 .blog-scene .compact .article-title-group { padding:16px 22px 16px; gap:8px; }
-.blog-scene .compact .article-title-group h1 { font-size:clamp(28px,3.4vw,44px); line-height:1.06; letter-spacing:-.03em; }
+.blog-scene .compact .article-title-group h1 { font-size:clamp(24px,2.9vw,38px); line-height:1.12; letter-spacing:0; }
 .blog-scene .compact .article-deck { font-size:18px; max-width:60ch; }
 .blog-scene .compact .article-meta { font-size:13px; }
 .blog-scene .edit-history { position:relative; display:inline-block; font-size:14px; line-height:1.5; color:#08080c; z-index:4; }
@@ -87,7 +87,7 @@
 .blog-scene .prose > :is(p,ul,ol,blockquote,h2,h3,h4) { max-width:68ch; }
 .blog-scene .prose > :first-child { margin-top:0; }
 .blog-scene .prose p { margin:0 0 1.2em; }
-.blog-scene .prose h2 { font-size:clamp(28px,3vw,40px); line-height:1.2; font-weight:850; letter-spacing:-.025em; color:var(--heading); margin:1.3em 0 .55em; }
+.blog-scene .prose h2 { font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(22px,2.5vw,32px); line-height:1.22; font-weight:800; letter-spacing:0; color:var(--heading); margin:1.3em 0 .55em; }
 /* Section headings carry a block of the tag colour, so it recurs down the page. */
 .blog-scene .prose h2::before { content:''; display:inline-block; width:.5em; height:.5em; margin-right:.35em; vertical-align:.02em; background:var(--tag,#6337d8); border:3px solid var(--site-outline); box-shadow:var(--site-shadow-sm); }
 .blog-scene .prose h3 { font-size:25px; line-height:1.35; font-weight:750; color:var(--heading); margin:1.4em 0 .5em; }
@@ -136,7 +136,7 @@
 .blog-scene .neighbour .date-rail { border-right:3px solid var(--site-outline); }
 .blog-scene .neighbour-copy { display:flex; flex-direction:column; gap:8px; min-width:0; padding:14px 16px 16px; }
 .blog-scene .neighbour-label { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:750; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-.blog-scene .neighbour-copy strong { font-size:21px; line-height:1.2; font-weight:850; letter-spacing:-.02em; overflow-wrap:break-word; }
+.blog-scene .neighbour-copy strong { font-size:20px; line-height:1.22; font-weight:800; letter-spacing:0; overflow-wrap:break-word; }
 .blog-scene .neighbour:active { transform:translate(5px,5px); box-shadow:1px 1px 0 var(--site-outline); }
 @media (hover:hover) {
 	.blog-scene .back-button:hover { transform:translate(-1px,-1px); box-shadow:var(--site-shadow-md); }

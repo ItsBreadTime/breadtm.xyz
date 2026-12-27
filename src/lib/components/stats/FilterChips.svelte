@@ -321,9 +321,10 @@
 	}
 	.drawer-head h2 {
 		margin: 0;
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 800;
+		letter-spacing: 0.04em;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--heading, #f5f3fa);

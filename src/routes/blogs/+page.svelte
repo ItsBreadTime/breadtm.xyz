@@ -226,7 +226,7 @@
 	.journal-shell { width: min(1340px, calc(100% - 48px)); margin: 0 auto; }
 	.masthead-block { background: #287cff; }
 	.masthead-row { display: flex; align-items: center; gap: 20px; min-height: 56px; }
-	.masthead-row h1 { font-size: 48px; line-height: 1; font-weight: 900; letter-spacing: -0.04em; color: #fff; margin: 0; }
+	.masthead-row h1 { font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; font-weight: 800; letter-spacing: 0; color: #fff; margin: 0; }
 	.rss-link {
 		display: flex; align-items: center; justify-content: center; gap: 8px; margin-left: auto;
 		min-height: 44px; min-width: 88px; padding: 8px 16px; border: 3px solid var(--site-outline);
@@ -302,22 +302,22 @@
 	.feature-cover { display: grid; place-items: center; background: #08080c; border-right: 3px solid var(--site-outline); }
 	.feature-cover img { display: block; max-width: 100%; max-height: 560px; width: auto; height: auto; }
 	.feature-copy { display: flex; flex-direction: column; justify-content: flex-end; padding: 20px 24px 24px; }
-	.feature h2 { margin: 0; font-size: clamp(32px, 3.4vw, 48px); font-weight: 900; line-height: 1.05; letter-spacing: -0.035em; color: #08080c; overflow-wrap: break-word; }
+	.feature h2 { margin: 0; font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: clamp(24px, 2.8vw, 38px); font-weight: 800; line-height: 1.12; letter-spacing: 0; color: #08080c; overflow-wrap: break-word; }
 	.feature-summary { margin: 12px 0 0; font-size: 18px; line-height: 1.5; color: #1d1826; max-width: 50ch; }
 
 	/* Each post is its own card, so every entry can be picked up and pressed. */
 	.journal { display: grid; gap: 16px; }
 	.journal[aria-busy='true'], .feature[aria-busy='true'] { opacity: 0.75; }
-	.month-heading { width: fit-content; margin: 0 0 -4px; padding: 6px 16px; background: #6940e4; color: #fff; font-size: 17px; line-height: 1.25; font-weight: 850; border: 3px solid var(--site-outline); box-shadow: var(--site-shadow-sm); }
+	.month-heading { width: fit-content; margin: 0 0 -4px; padding: 6px 16px; background: #6940e4; color: #fff; font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 16px; line-height: 1.25; font-weight: 800; border: 3px solid var(--site-outline); box-shadow: var(--site-shadow-sm); }
 	.month-heading:not(:first-child) { margin-top: 14px; }
 	.entry { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); }
 	.entry:has(.entry-cover) { grid-template-columns: 56px minmax(0, 1fr) auto; }
 	.date-rail { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 14px 4px 8px; background: #6337d8; color: #fff; border-right: 2px solid var(--site-outline); line-height: 1; }
-	.date-rail strong { font-size: 24px; line-height: 1.05; font-weight: 850; font-variant-numeric: tabular-nums; }
+	.date-rail strong { font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 21px; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; }
 	.date-rail span { font-size: 12px; font-weight: 650; text-transform: uppercase; }
 	.entry { background: #e6e3ef; border: 3px solid var(--site-outline); box-shadow: var(--site-shadow-md); }
 	.entry-copy { min-width: 0; padding: 14px 18px 16px; }
-	.entry h3 { margin: 0; font-size: 23px; font-weight: 850; line-height: 1.2; letter-spacing: -0.02em; color: #08080c; overflow-wrap: break-word; }
+	.entry h3 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.22; letter-spacing: 0; color: #08080c; overflow-wrap: break-word; }
 	.entry-summary { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: #4e435e; max-width: 65ch; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 	.entry-cover { display: grid; place-items: center; align-self: center; padding: 14px 14px 14px 0; }
 	.entry-cover img { display: block; max-width: 300px; max-height: 210px; width: auto; height: auto; border: 3px solid var(--site-outline); }
@@ -327,7 +327,7 @@
 	.archive-end :global(.blog-button) { background: #ffe14d; color: #08080c; box-shadow: var(--site-shadow-sm); border: 3px solid var(--site-outline); min-height: 44px; font-weight: 800; }
 	.archive-end :global(.blog-button:active) { transform: translate(4px, 4px); box-shadow: 0 0 0 #000; }
 	.journal-empty { max-width: 720px; padding: 36px 24px; background: #e6e3ef; border: 3px solid var(--site-outline); box-shadow: var(--site-shadow-md); }
-	.journal-empty h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 850; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 12px; }
+	.journal-empty h2 { font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; letter-spacing: 0; line-height: 1.2; margin: 0 0 12px; }
 	.journal-empty p { margin: 0 0 18px; font-size: 16px; line-height: 1.6; max-width: 55ch; }
 	.journal-empty .blog-button { background: #f2eff8; color: #08080c; border: 3px solid var(--site-outline); }
 

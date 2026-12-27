@@ -6,9 +6,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'Inter Fallback', ...defaultTheme.fontFamily.sans],
+        sans: ['"Exo 2"', '"Exo 2 Fallback"', ...defaultTheme.fontFamily.sans],
         mono: ['CommitMono', ...defaultTheme.fontFamily.mono],
-        accent: ['Goldman', 'Goldman Fallback', ...defaultTheme.fontFamily.sans],
+        accent: ['Orbitron', '"Orbitron Fallback"', ...defaultTheme.fontFamily.sans],
       },
       colors: {
         ikeayellow: '#feda00',

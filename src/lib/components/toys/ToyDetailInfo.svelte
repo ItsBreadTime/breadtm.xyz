@@ -192,7 +192,7 @@
     dd {
         overflow-wrap: anywhere;
         color: var(--detail-accent);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         font-size: 0.92rem;
         font-weight: 800;
         line-height: 1.05;
@@ -241,7 +241,8 @@
     .notes-panel :global(h2),
     .notes-panel :global(h3) {
         color: var(--detail-ink);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-weight: 800;
         letter-spacing: 0;
     }
 
@@ -268,7 +269,7 @@
     .notes-caption-kicker {
         display: block;
         margin-bottom: 0.2rem;
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         font-size: 0.95rem;
         font-weight: 800;
     }

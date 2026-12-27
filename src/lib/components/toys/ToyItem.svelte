@@ -356,8 +356,9 @@
 
     .missing-image span {
         color: var(--card-panel-ink, #f5edf6);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
         font-size: 1rem;
+        font-weight: 700;
     }
 
 
@@ -397,9 +398,11 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         line-clamp: 2;
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         min-height: 2.1em;
-        font-size: clamp(1rem, 1.7vw, 1.15rem);
+        font-size: clamp(1.02rem, 1.7vw, 1.18rem);
+        font-weight: 800;
+        letter-spacing: -0.01em;
         font-weight: 700;
         line-height: 1.05;
         letter-spacing: 0;
@@ -456,8 +459,9 @@
         min-width: 0;
         overflow: hidden;
         color: var(--card-panel-ink);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         font-size: 0.85rem;
+        font-weight: 800;
         letter-spacing: 0.04em;
         line-height: 1.2;
         text-shadow: 1px 1px 0 var(--toys-ink, #050308);

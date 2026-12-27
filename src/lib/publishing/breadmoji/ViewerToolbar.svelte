@@ -108,14 +108,14 @@
 	.toolbar-title { display: flex; align-items: center; gap: 10px; margin: 0; min-width: 0; font-size: inherit; }
 	.nameplate {
 		display: inline-block; padding: 4px 12px 3px; border: 3px solid var(--rule); background: var(--zine-yellow);
-		color: var(--heading); font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 21px; font-weight: 700;
+		color: var(--heading); font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 19px; font-weight: 800;
 		line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; box-shadow: var(--zine-shadow-md);
 		transform: rotate(-1.5deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
 	}
-	.nameplate.series { font-size: 18px; transform: rotate(-1deg); }
+	.nameplate.series { font-size: 16px; transform: rotate(-1deg); }
 	.nameplate-code {
 		flex: none; padding: 3px 7px; border: 3px solid var(--rule); background: var(--zine-pink);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 16px; font-weight: 700; color: var(--heading);
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif; font-size: 15px; font-weight: 800; color: var(--heading);
 		box-shadow: var(--zine-shadow-sm); transform: rotate(2deg);
 	}
 	.toolbar-arrows { display: flex; gap: 10px; margin-left: auto; }
@@ -156,7 +156,7 @@
 		border: 3px solid var(--rule); background: var(--paper); color: var(--ink); box-shadow: var(--zine-shadow-lg);
 	}
 	.drawer-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 3px solid var(--rule); background: var(--zine-yellow); }
-	.drawer-head h2 { margin: 0; font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 16px; font-weight: 700; text-transform: uppercase; color: var(--heading); }
+	.drawer-head h2 { margin: 0; font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--heading); }
 	.drawer-close { margin-left: auto; padding: 6px 14px; box-shadow: var(--zine-shadow-sm); }
 
 	@media (max-width: 999px) {

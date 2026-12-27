@@ -52,5 +52,5 @@
 	.blog-lightbox :global(.lightbox-zoom-readout) { border-radius: 0; }
 	.blog-lightbox :global(.lightbox-title),
 	.blog-lightbox :global(.lightbox-counter),
-	.blog-lightbox :global(.lightbox-zoom-readout) { font-family: Inter, 'Inter Fallback', sans-serif; }
+	.blog-lightbox :global(.lightbox-zoom-readout) { font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; }
 </style>

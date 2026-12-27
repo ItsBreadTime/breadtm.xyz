@@ -1,6 +1,6 @@
 /* BREADMOJI WRITES · comic zine.
    Its own identity inside the site's ink language: newsprint ground with a halftone screen,
-   ink-outlined panels with hard offset shadows, and riso-style sticker labels in Goldman.
+   ink-outlined panels with hard offset shadows, and riso-style sticker labels in heavy Exo 2.
    The zine treatment stays on the chrome (toolbar, sidebar, post headers, stickers, notices);
    post bodies sit on plain paper so the writing reads cleanly. Light only, like the blog. */
 .blog-scene.writes-scene {
@@ -32,11 +32,11 @@
 .blog-scene.writes-scene .blog-button:hover { background: var(--zine-yellow); }
 .blog-scene.writes-scene .blog-button:active { transform: translate(4px, 4px); box-shadow: none; }
 
-/* A sticker: Goldman caps on a flat riso fill, ink-outlined, slightly off-square. */
+/* A sticker: heavy Exo 2 caps on a flat riso fill, ink-outlined, slightly off-square. */
 .writes-scene .zine-sticker {
 	display: inline-block; padding: 3px 8px; border: 2px solid var(--rule); background: var(--zine-yellow);
-	color: var(--heading); font-family: Goldman, 'Goldman Fallback', sans-serif; font-weight: 700; font-size: 13px;
-	line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; box-shadow: var(--zine-shadow-sm);
+	color: var(--heading); font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-weight: 800; font-size: 13px;
+	line-height: 1.2; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: var(--zine-shadow-sm);
 	transform: rotate(-2deg);
 }
 @media (prefers-reduced-motion: no-preference) {

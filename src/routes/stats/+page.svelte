@@ -190,10 +190,11 @@
 	}
 	.masthead-row h1 {
 		margin: 0;
-		font-size: clamp(36px, 4.2vw, 48px);
-		font-weight: 900;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(32px, 3.8vw, 44px);
+		font-weight: 800;
 		line-height: 1;
-		letter-spacing: -0.04em;
+		letter-spacing: 0;
 		color: var(--heading);
 	}
 
@@ -232,9 +233,9 @@
 		color: var(--muted);
 	}
 	.creds b {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: 22px;
-		font-weight: 700;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: 20px;
+		font-weight: 800;
 		line-height: 1;
 		color: var(--cinema-emerald);
 	}
@@ -274,7 +275,7 @@
 		background: var(--cinema-surface-raised);
 		color: var(--heading);
 		box-shadow: var(--shadow-sm);
-		font-family: Inter, 'Inter Fallback', sans-serif;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 12px;
 		font-weight: 550;
 		line-height: 1.45;
@@ -341,9 +342,10 @@
 	}
 	.cell-head h2 {
 		margin: 0;
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 14px;
-		font-weight: 700;
+		font-weight: 800;
+		letter-spacing: 0.06em;
 		line-height: 1.1;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -363,10 +365,11 @@
 	}
 	.diary-head h2 {
 		margin: 0;
-		font-size: clamp(26px, 3vw, 34px);
-		font-weight: 900;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(24px, 2.6vw, 30px);
+		font-weight: 800;
 		line-height: 1;
-		letter-spacing: -0.03em;
+		letter-spacing: 0;
 		color: var(--heading);
 	}
 	.diary-total {

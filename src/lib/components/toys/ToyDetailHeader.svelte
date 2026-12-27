@@ -51,8 +51,8 @@
         padding: 0.55rem 0.8rem calc(0.55rem + 0.45rem);
         color: var(--toys-ink, #050308);
         background: var(--detail-accent);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
-        font-size: clamp(1.15rem, 3vw, 2rem);
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        font-size: clamp(1.1rem, 2.7vw, 1.85rem);
         font-weight: 800;
         line-height: 1.25;
         text-align: center;

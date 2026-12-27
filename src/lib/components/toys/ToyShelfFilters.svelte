@@ -322,7 +322,7 @@
         border: var(--toys-bw-sm, 2px) solid var(--toys-ink, #050308);
         border-radius: 0;
         box-shadow: var(--toys-shadow-sm, 3px 3px 0 #050308);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         font-size: 0.875rem;
         font-weight: 800;
         /* Held-frame snaps: two steps, no easing, like limited animation. */

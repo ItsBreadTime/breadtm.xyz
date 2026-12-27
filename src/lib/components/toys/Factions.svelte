@@ -6,7 +6,7 @@
 </script>
 
 <span
-    class="faction-badge font-accent"
+    class="faction-badge"
     data-faction={faction}
     style:--badge-bg={theme.accent}
     style:--badge-ink={theme.accentInk}
@@ -32,7 +32,8 @@
         border-radius: 0;
         box-shadow: var(--badge-shadow, 3px 3px 0 #050308);
         font-size: var(--badge-font-size, 0.875rem);
-        font-weight: 700;
+        font-weight: 800;
+        letter-spacing: 0.02em;
         line-height: 1;
         text-overflow: ellipsis;
         white-space: nowrap;

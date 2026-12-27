@@ -36,7 +36,7 @@
 	}
 	.disclaimer-short { margin: 0; max-width: 72ch; }
 	.disclaimer-short strong {
-		margin-right: 4px; font-family: Goldman, 'Goldman Fallback', sans-serif; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+		margin-right: 4px; font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
 	}
 	/* When open, the summary stays where it was — top right — and the wording flows below the rule. */
 	.disclaimer-body:has(.disclaimer-full[open]) .disclaimer-short { padding-right: 190px; }

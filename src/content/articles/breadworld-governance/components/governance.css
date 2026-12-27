@@ -60,7 +60,7 @@
 /* Document head, as in the PDF: title, a honey rule, then the release line. */
 .blog-scene .gov-doc-head { margin:0 0 32px; max-width:68ch; }
 .blog-scene .gov-text .gov-doc-head p { margin:0; }
-.blog-scene .gov-text .gov-doc-title { padding-bottom:12px; border-bottom:3px solid var(--honey); color:var(--heading); font-size:clamp(26px,2.6vw,34px); font-weight:850; line-height:1.15; letter-spacing:-.025em; text-wrap:balance; }
+.blog-scene .gov-text .gov-doc-title { padding-bottom:12px; border-bottom:3px solid var(--honey); color:var(--heading); font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(22px,2.3vw,30px); font-weight:800; line-height:1.18; letter-spacing:0; text-wrap:balance; }
 .blog-scene .gov-text .gov-doc-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; margin-top:12px !important; font-size:14px; color:var(--ink); }
 .blog-scene .gov-doc-meta strong { color:var(--heading); }
 .blog-scene .gov-doc-meta code { font-family:CommitMono,monospace; font-size:13px; background:none !important; padding:0 !important; }

@@ -107,7 +107,7 @@
 	.side-switch label {
 		position: relative; flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 6px;
 		min-height: 44px; padding: 8px 10px; cursor: pointer; color: var(--heading);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
 	}
 	.side-switch label + label { border-left: 3px solid var(--rule); }
 	.side-switch label:hover { background: var(--notice); }
@@ -121,7 +121,7 @@
 	.nav-edge { height: 1px; }
 	.nav-month {
 		margin: 10px 12px 4px; padding: 0 0 3px; border-bottom: 2px dotted var(--rule);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading);
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--heading);
 	}
 	.nav-item {
 		display: block; min-height: 44px; margin: 2px 8px; padding: 7px 10px 7px 10px;
@@ -149,12 +149,12 @@
 	}
 	.nav-issue {
 		align-self: start; padding: 1px 5px; border: 2px solid var(--rule); background: var(--zine-pink);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 12px; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 12px; font-weight: 800; color: var(--heading); font-variant-numeric: tabular-nums;
 	}
 	.nav-meta { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
 	.nav-series {
 		display: inline-block; margin-left: 4px; padding: 0 4px; border: 1.5px solid var(--rule); background: var(--zine-cyan);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: var(--heading);
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 12px; font-weight: 800; line-height: 16px; color: var(--heading);
 	}
 	.nav-boundary {
 		display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px;
@@ -174,7 +174,7 @@
 	.series-item.current { background: var(--zine-yellow); border-color: var(--rule); box-shadow: var(--zine-shadow-sm); }
 	.series-code {
 		grid-row: span 2; align-self: start; min-width: 44px; padding: 4px 6px; border: 2px solid var(--rule); background: var(--zine-pink);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 13px; font-weight: 700; text-align: center; text-transform: uppercase; color: var(--heading);
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 13px; font-weight: 900; letter-spacing: 0.03em; text-align: center; text-transform: uppercase; color: var(--heading);
 		box-shadow: var(--zine-shadow-sm); transform: rotate(-3deg);
 	}
 	.series-list li:first-child .series-code { background: var(--zine-cyan); }

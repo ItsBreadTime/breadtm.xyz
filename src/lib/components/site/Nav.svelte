@@ -60,7 +60,7 @@
             });
     }
 </script>
-<nav aria-label="Main navigation" class="py-3 px-2 md:px-6 font-bold text-xl md:text-2xl bg-black text-white shadow-md" id="header" style="--nav-accent:{accent}" bind:this={nav}>
+<nav aria-label="Main navigation" class="py-3 px-2 md:px-6 font-accent font-bold text-lg md:text-xl bg-black text-white shadow-md" id="header" style="--nav-accent:{accent}" bind:this={nav}>
     <div class="container mx-auto flex justify-center items-center nav-row">
         <div class="flex items-center nav-inner">
             <NavItem route="/">Home</NavItem>
@@ -97,7 +97,7 @@
     }
     @media (max-width: 599px) {
         #header {
-            font-size: 16px;
+            font-size: 14px;
         }
         .nav-writes-label {
             display: none;

@@ -20,9 +20,9 @@
 	.warning-stage { min-height:calc(100dvh - 72px); display:grid; place-items:center; padding:64px 24px 90px; background:#287cff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M32 0H0V32' fill='none' stroke='%231756c0' stroke-opacity='.45'/%3E%3C/svg%3E"); color:#08080c; }
 	.warning-panel { width:min(880px,100%); border:4px solid #000; box-shadow:14px 14px 0 #000; background:#e6e3ef; }
 	.warning-panel header { display:flex; align-items:center; justify-content:center; gap:25px; background:#ffeb3b; padding:30px 24px; border-bottom:4px solid #000; }
-	.warning-panel h1 { font-size:clamp(34px,5.5vw,72px); font-weight:850; letter-spacing:-.035em; line-height:1.1; margin:0; }
+	.warning-panel h1 { font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(28px,4.5vw,58px); font-weight:800; letter-spacing:0; line-height:1.12; margin:0; }
 	.warning-body { padding:28px 34px 34px; }
-	.warning-body h2 { font-size:clamp(25px,3.6vw,42px); font-weight:800; line-height:1.15; letter-spacing:-.025em; margin:0 0 12px; }
+	.warning-body h2 { font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(22px,3vw,36px); font-weight:800; line-height:1.18; letter-spacing:0; margin:0 0 12px; }
 	.waiver { font-size:23px; line-height:1.5; margin:0 0 22px; }
 	.warning-body ul { list-style:none; margin:0; padding:0; }
 	.warning-body li { padding:0 0 22px; font-size:21px; line-height:1.5; }

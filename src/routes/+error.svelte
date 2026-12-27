@@ -62,7 +62,7 @@
         <div class="error-grid absolute inset-0" aria-hidden="true"></div>
         <div class="homepage-content relative z-10 max-w-6xl py-8 md:py-12 xl:py-16">
             <h1
-                class="error-title mb-6 text-[clamp(3.75rem,13vw,8rem)] font-black leading-[0.98] tracking-[-0.03em] text-white md:mb-8"
+                class="error-title mb-6 font-accent text-[clamp(3rem,10.5vw,6.5rem)] font-extrabold leading-[1.02] tracking-normal text-white md:mb-8"
             >
                 <span class="sr-only">Error</span>
                 <span aria-hidden="true">

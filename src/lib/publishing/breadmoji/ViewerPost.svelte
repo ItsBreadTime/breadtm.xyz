@@ -140,7 +140,7 @@
 	a.series-sticker:hover .sticker-name { text-decoration-thickness: 2px; }
 	:global(.viewer-main) .post-head h2 { scroll-margin-top: calc(var(--nav-h, 68px) + var(--toolbar-h, 58px) + 12px); }
 	.post-head h2 {
-		font-size: clamp(28px, 3.2vw, 36px); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em;
+		font-size: clamp(26px, 3vw, 34px); line-height: 1.18; font-weight: 800; letter-spacing: 0;
 		color: var(--heading); margin: 0 0 6px; overflow-wrap: break-word; outline: none;
 	}
 	.post-meta { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }

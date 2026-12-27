@@ -420,9 +420,9 @@
 		gap: 4px;
 	}
 	.period-month {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: clamp(32px, 3vw, 42px);
-		font-weight: 700;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(26px, 2.6vw, 36px);
+		font-weight: 800;
 		line-height: 0.92;
 		letter-spacing: 0.02em;
 		text-transform: uppercase;
@@ -437,25 +437,25 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.period-prefix {
-		font-family: Inter, 'Inter Fallback', sans-serif;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 12.5px;
 		font-weight: 500;
 		line-height: 1.25;
 		color: var(--muted, #9891ae);
 	}
 	.period-fuzzy-year {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: clamp(30px, 2.8vw, 38px);
-		font-weight: 700;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(24px, 2.4vw, 32px);
+		font-weight: 800;
 		line-height: 0.95;
 		letter-spacing: 0.01em;
 		color: var(--heading, #f5f3fa);
 		font-variant-numeric: tabular-nums;
 	}
 	.period-unknown {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: clamp(20px, 1.9vw, 24px);
-		font-weight: 700;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(18px, 1.7vw, 22px);
+		font-weight: 800;
 		line-height: 1.15;
 		color: var(--heading, #f5f3fa);
 	}

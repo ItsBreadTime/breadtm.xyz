@@ -475,7 +475,7 @@
 		display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none;
 		min-height: 44px; padding: 8px 14px; border: 3px solid var(--rule); box-shadow: var(--zine-shadow-md);
 		background: var(--zine-pink); color: var(--heading);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 14px; font-weight: 700; text-transform: uppercase; text-decoration: none;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none;
 	}
 	.rss-button:hover { background: #ffa6d4; }
 	.rss-button:active { transform: translate(4px, 4px); box-shadow: none; }
@@ -485,7 +485,7 @@
 	}
 	.series-blurb::before {
 		content: 'About'; margin-right: 10px; padding: 1px 6px; border: 2px solid var(--rule); background: var(--zine-cyan);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--heading);
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--heading);
 	}
 	.stale-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
 	.stale-note a { color: var(--accent); text-decoration: underline; }
@@ -505,7 +505,7 @@
 	.stream-boundary .blog-button { min-height: 44px; }
 	.stream-end {
 		padding: 4px 10px; border: 2px dashed var(--rule); background: var(--paper);
-		font-family: Goldman, 'Goldman Fallback', sans-serif; font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--heading);
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--heading);
 	}
 	.stream-sentinel { height: 1px; }
 	.post-unavailable { border: 3px dashed var(--rule); background: var(--paper); padding: 18px; }

@@ -125,9 +125,9 @@
 		margin: 0;
 	}
 	.hero b {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
-		font-size: clamp(54px, 5.4vw, 76px);
-		font-weight: 700;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+		font-size: clamp(46px, 4.8vw, 66px);
+		font-weight: 800;
 		line-height: 0.84;
 		letter-spacing: -0.02em;
 		color: var(--heading, #f5f3fa);

@@ -7,20 +7,21 @@ export interface FontAsset {
     query: string;
 }
 
-const INTER: FontAsset = { href: '/fonts/Inter-Latin.woff2', query: '400 1em Inter' };
-const INTER_ITALIC: FontAsset = { href: '/fonts/Inter-Italic-Latin.woff2', query: 'italic 400 1em Inter' };
-const GOLDMAN: FontAsset = { href: '/fonts/Goldman-Bold.woff2', query: '700 1em Goldman' };
+const EXO2: FontAsset = { href: '/fonts/Exo2-Latin.woff2', query: '400 1em "Exo 2"' };
+const EXO2_ITALIC: FontAsset = { href: '/fonts/Exo2-Italic-Latin.woff2', query: 'italic 400 1em "Exo 2"' };
+const ORBITRON: FontAsset = { href: '/fonts/Orbitron-Latin.woff2', query: '700 1em Orbitron' };
 const COMMIT_MONO: FontAsset = { href: '/fonts/CommitMono-Bold.woff2', query: '700 1em CommitMono' };
 
 /** Every font, in the order a page that uses none of them should fetch the
- * spares: Goldman is the likeliest next need (toys, Breadmoji), italics least. */
-export const FONTS = [INTER, GOLDMAN, COMMIT_MONO, INTER_ITALIC];
+ * spares: Orbitron is the likeliest next need (toys, stats, Breadmoji), italics least. */
+export const FONTS = [EXO2, ORBITRON, COMMIT_MONO, EXO2_ITALIC];
 
 /** Fonts each section renders on first paint; anything else is a spare. */
 const ROUTE_FONTS: [prefix: string, fonts: FontAsset[]][] = [
-    ['/toys', [INTER, GOLDMAN]],
-    ['/breadmoji-writes', [INTER, GOLDMAN, INTER_ITALIC, COMMIT_MONO]],
-    ['/blogs', [INTER, INTER_ITALIC, COMMIT_MONO]]
+    ['/toys', [EXO2, ORBITRON]],
+    ['/stats', [EXO2, ORBITRON, COMMIT_MONO]],
+    ['/breadmoji-writes', [EXO2, ORBITRON, EXO2_ITALIC, COMMIT_MONO]],
+    ['/blogs', [EXO2, ORBITRON, EXO2_ITALIC, COMMIT_MONO]]
 ];
 
 const matchesRoute = (pathname: string, prefix: string) =>
@@ -28,7 +29,7 @@ const matchesRoute = (pathname: string, prefix: string) =>
 
 /** All fonts for a page: the ones it uses first, then the spares. */
 export function fontPreloadOrder(pathname: string): { font: FontAsset; used: boolean }[] {
-    const used = ROUTE_FONTS.find(([prefix]) => matchesRoute(pathname, prefix))?.[1] ?? [INTER];
+    const used = ROUTE_FONTS.find(([prefix]) => matchesRoute(pathname, prefix))?.[1] ?? [EXO2, ORBITRON];
     return [
         ...used.map((font) => ({ font, used: true })),
         ...FONTS.filter((font) => !used.includes(font)).map((font) => ({ font, used: false }))

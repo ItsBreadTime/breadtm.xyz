@@ -12,7 +12,7 @@
 	</div>
 </main>
 <style>
-	.error-heading { font-size:clamp(30px,5vw,56px); font-weight:850; line-height:1.1; margin:50px 0 20px; color:var(--heading); }
+	.error-heading { font-family:Orbitron,'Orbitron Fallback',sans-serif; font-size:clamp(26px,4.5vw,48px); font-weight:800; line-height:1.12; margin:50px 0 20px; color:var(--heading); }
 	p { font-size:19px; margin-bottom:30px; max-width:60ch; }
 	.error-actions { display:flex; flex-wrap:wrap; gap:12px; }
 </style>

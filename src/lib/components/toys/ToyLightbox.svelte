@@ -370,8 +370,9 @@
         overflow: hidden;
         color: var(--lightbox-accent);
         color: color-mix(in srgb, var(--lightbox-accent), white 38%);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
-        font-size: clamp(0.78rem, 2vw, 1rem);
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: clamp(0.82rem, 2vw, 1rem);
+        font-weight: 800;
         line-height: 1.15;
         white-space: nowrap;
     }
@@ -533,8 +534,9 @@
         border: 2px solid var(--lightbox-accent);
         border: 2px solid color-mix(in srgb, var(--lightbox-accent), white 38%);
         border-radius: 0;
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
-        font-size: 0.76rem;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 800;
         line-height: 1;
         cursor: pointer;
     }
@@ -573,8 +575,9 @@
         border: 3px solid #050308;
         border-radius: 0;
         box-shadow: none;
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
-        font-size: 0.82rem;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+        font-size: 0.84rem;
+        font-weight: 800;
         font-variant-numeric: tabular-nums;
         line-height: 1;
         text-align: center;

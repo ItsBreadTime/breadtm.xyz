@@ -60,7 +60,7 @@
         {#if banners.length > 1}
             <details class="banner-switcher" bind:this={switcherEl}>
                 <summary
-                    class="banner-badge font-accent"
+                    class="banner-badge"
                     aria-label="{banners.length} banners available, showing {activeIndex + 1}. Switch banner"
                 >
                     <span class="tabular-nums">{activeIndex + 1} / {banners.length}</span>

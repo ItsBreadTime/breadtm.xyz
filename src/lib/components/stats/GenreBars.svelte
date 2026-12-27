@@ -235,9 +235,9 @@
 		border-left: 2px solid var(--site-outline);
 	}
 	.genre-count {
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 15px;
-		font-weight: 700;
+		font-weight: 800;
 		text-align: right;
 		color: var(--ink, #ccc6dc);
 		font-variant-numeric: tabular-nums;

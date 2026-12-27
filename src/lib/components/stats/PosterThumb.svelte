@@ -95,9 +95,9 @@
 		display: grid;
 		place-items: center;
 		background: var(--cinema-surface-raised, #2c2740);
-		font-family: Goldman, 'Goldman Fallback', sans-serif;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
 		font-size: var(--monogram-size, 2em);
-		font-weight: 700;
+		font-weight: 800;
 		color: var(--ink, #ccc6dc);
 	}
 	img {

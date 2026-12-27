@@ -88,9 +88,9 @@
 	.now-copy h3 {
 		margin: 0;
 		font-size: 16px;
-		font-weight: 850;
-		line-height: 1.18;
-		letter-spacing: -0.02em;
+		font-weight: 800;
+		line-height: 1.2;
+		letter-spacing: 0;
 		color: var(--heading, #f5f3fa);
 		overflow-wrap: break-word;
 		text-wrap: balance;
@@ -115,9 +115,9 @@
 		align-items: center;
 	}
 	.density-solo .now-copy h3 {
-		font-size: clamp(20px, 2vw, 25px);
-		line-height: 1.12;
-		letter-spacing: -0.025em;
+		font-size: clamp(20px, 2vw, 24px);
+		line-height: 1.16;
+		letter-spacing: 0;
 	}
 	.density-solo .now-meta {
 		margin-top: 6px;

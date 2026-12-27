@@ -66,7 +66,8 @@
             100% 100%,
             0 100%
         );
-        font-size: clamp(2.35rem, 7vw, 5.2rem);
+        font-size: clamp(2.1rem, 6.2vw, 4.6rem);
+        font-weight: 900;
         line-height: 0.92;
         letter-spacing: 0;
         text-wrap: balance;
@@ -104,8 +105,9 @@
         margin: 0;
         padding-bottom: 0.2rem;
         color: var(--muted, #eaf5ff);
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
         font-size: 0.95rem;
+        font-weight: 800;
         letter-spacing: 0.08em;
         line-height: 1.4;
         text-transform: uppercase;
@@ -169,7 +171,8 @@
         filter:
             drop-shadow(2px 2px 0 var(--accent, #ff4f9a))
             drop-shadow(var(--toys-shadow-md, 5px 5px 0 #050308));
-        font-family: Goldman, 'Goldman Fallback', sans-serif;
+        font-family: Orbitron, 'Orbitron Fallback', sans-serif;
+        font-weight: 800;
         animation: readout-pop 240ms steps(2, jump-end) backwards;
     }
 
