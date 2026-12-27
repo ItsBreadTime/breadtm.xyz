@@ -82,13 +82,13 @@
 
             <section class="fault-panel grid grid-cols-1 overflow-hidden md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 <div class="status-cell flex items-center justify-center px-6 py-8 md:py-12">
-                    <p class="error-code tabular-nums" aria-label={`Status code ${status}`}>
+                    <p class="error-code font-accent" aria-label={`Status code ${status}`}>
                         <span aria-hidden="true">{status}</span>
                     </p>
                 </div>
 
                 <div class="recovery-cell flex flex-col gap-4 p-5 text-red-50 sm:p-6 lg:p-8">
-                    <h2 class="text-balance text-3xl font-black leading-tight tracking-[-0.02em] text-white [overflow-wrap:anywhere] md:text-4xl">
+                    <h2 class="text-balance text-3xl font-black font-accent leading-tight tracking-[-0.02em] text-white [overflow-wrap:anywhere] md:text-4xl">
                         {displayMessage}
                     </h2>
                     <p class="max-w-[40rem] text-pretty text-lg font-semibold leading-snug lg:text-xl">
