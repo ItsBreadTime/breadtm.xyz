@@ -26,8 +26,9 @@
 	}
 	.error-panel {
 		max-width: 680px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 		background: var(--paper);
+		box-shadow: var(--panel-shadow);
 	}
 	.error-rule {
 		height: 5px;
@@ -40,7 +41,7 @@
 		justify-content: space-between;
 		gap: 12px;
 		padding: 10px 20px;
-		background: var(--masthead);
+		background: var(--plate);
 		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
 	}
 	.error-code {
@@ -79,6 +80,9 @@
 	@media (max-width: 760px) {
 		.error-stage {
 			padding-top: 24px;
+		}
+		.error-panel {
+			box-shadow: var(--card-shadow);
 		}
 		.error-head {
 			padding: 9px 16px;

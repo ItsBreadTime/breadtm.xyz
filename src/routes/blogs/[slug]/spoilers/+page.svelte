@@ -16,6 +16,7 @@
 
 <main id="main-content" class="warning-stage">
 	<section class="warning-panel" aria-labelledby="warning-title">
+		<div class="warning-rule" aria-hidden="true"></div>
 		<header>
 			<span class="warning-icon" aria-hidden="true"><Icon name="warning" size={44} /></span>
 			<h1 id="warning-title">Spoilers ahead</h1>
@@ -52,14 +53,20 @@
 	}
 	.warning-panel {
 		width: min(780px, 100%);
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--amber);
 		background: var(--paper);
+		box-shadow: var(--panel-shadow);
+	}
+	.warning-rule {
+		height: 5px;
+		background: var(--amber);
+		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
 	}
 	.warning-panel header {
 		display: grid;
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: center;
-		background: var(--masthead);
+		background: var(--plate);
 		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
 		color: var(--masthead-ink);
 	}
@@ -70,7 +77,7 @@
 		padding: 18px 24px;
 		background: var(--amber);
 		border-right: var(--site-bw-sm, 2px) solid var(--site-outline);
-		color: var(--site-outline);
+		color: var(--amber-ink);
 	}
 	.warning-panel h1 {
 		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
@@ -80,6 +87,7 @@
 		line-height: 1.1;
 		margin: 0;
 		padding: 20px 26px;
+		color: var(--heading);
 	}
 	.warning-body {
 		padding: 28px 32px 32px;
@@ -94,7 +102,7 @@
 		color: var(--heading);
 	}
 	.waiver {
-		font-size: 18.5px;
+		font-size: 18px;
 		line-height: 1.5;
 		margin: 0 0 20px;
 		color: var(--ink);
@@ -103,12 +111,12 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 		background: var(--panel);
 	}
 	.warning-body li {
 		padding: 14px 18px;
-		font-size: 17px;
+		font-size: 16.5px;
 		line-height: 1.5;
 		color: var(--ink);
 	}
@@ -116,9 +124,9 @@
 		border-top: 1.5px solid var(--rule);
 	}
 	.warning-body li strong {
-		font-size: 20px;
+		font-size: 19px;
 		font-weight: 800;
-		color: var(--heading);
+		color: var(--amber);
 	}
 	.warning-body li p {
 		margin: 3px 0 0;
@@ -136,18 +144,18 @@
 		justify-content: center;
 		gap: 10px;
 		width: 100%;
-		min-height: 58px;
+		min-height: 56px;
 		padding: 12px 18px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 		box-shadow: var(--ctrl-shadow);
 		font-family: inherit;
-		font-size: 18px;
+		font-size: 17.5px;
 		font-weight: 800;
 		text-align: center;
 		line-height: 1.25;
 		color: var(--heading);
 		text-decoration: none;
-		background: var(--panel);
+		background: var(--bay);
 	}
 	.warning-actions :is(a, button)::before {
 		content: '';
@@ -155,23 +163,25 @@
 		inset: -6px -4px -4px -6px;
 	}
 	.warning-actions button {
+		border-color: var(--site-outline);
 		background: var(--amber);
-		color: var(--site-outline);
+		color: var(--amber-ink);
 	}
 	@media (hover: hover) {
 		.warning-actions button:hover {
-			background: #f5cb5c;
+			background: #ffd24d;
 			transform: translate(-1px, -1px);
-			box-shadow: 3px 3px 0 var(--site-outline);
+			box-shadow: 4px 4px 0 var(--site-outline);
 		}
 		.warning-actions a:hover {
-			background: var(--bay);
+			background: var(--hover);
+			border-color: var(--accent);
 			transform: translate(-1px, -1px);
-			box-shadow: 3px 3px 0 var(--site-outline);
+			box-shadow: 4px 4px 0 var(--site-outline);
 		}
 	}
 	.warning-actions :is(a, button):active {
-		transform: translate(2px, 2px);
+		transform: translate(3px, 3px);
 		box-shadow: none;
 	}
 	@media (prefers-reduced-motion: no-preference) {
@@ -179,12 +189,16 @@
 			transition:
 				transform 110ms ease-out,
 				box-shadow 110ms ease-out,
-				background-color 110ms;
+				background-color 110ms,
+				border-color 110ms;
 		}
 	}
 	@media (max-width: 760px) {
 		.warning-stage {
 			padding: 28px 14px 44px;
+		}
+		.warning-panel {
+			box-shadow: var(--card-shadow);
 		}
 		.warning-icon {
 			padding: 14px 16px;

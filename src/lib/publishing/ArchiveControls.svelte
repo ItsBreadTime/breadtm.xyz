@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '$lib/publishing/Icon.svelte';
-	import { archiveHref, topicColor } from '$lib/publishing/model';
+	import { archiveHref } from '$lib/publishing/model';
 
 	interface TopicOption {
 		name: string;
@@ -62,7 +62,7 @@
 </script>
 
 <section class="controls" aria-label="Search and filter posts">
-	<div class="controls-row">
+	<div class="controls-bar-inner">
 		<form class="search-box" method="GET" action="/blogs" role="search" onsubmit={handleSubmit}>
 			<input type="hidden" name="topic" value={topic} />
 			<label class="sr-only" for="blog-search">Search posts</label>
@@ -103,9 +103,7 @@
 							<a
 								href={archiveHref(query, 'all', topic === name ? '' : name)}
 								aria-current={topic === name ? 'true' : undefined}
-								style:--swatch={topicColor(name)}
 							>
-								<span class="topic-swatch" aria-hidden="true"></span>
 								<span class="topic-name">{name}</span>
 								<span class="topic-count">{count}</span>
 							</a>
@@ -120,7 +118,6 @@
 		<div class="mobile-bar">
 			<div class="mobile-summary">
 				<span class="summary-label">Topic</span>
-				<span class="summary-sep" aria-hidden="true">/</span>
 				<span class="summary-value" class:is-active={Boolean(topic)}>{topic || 'All'}</span>
 				{#if topic}
 					<a class="mobile-reset" href={archiveHref(query, 'all', '')}>Reset</a>
@@ -137,9 +134,6 @@
 			>
 				<Icon name="filter" size={14} />
 				<span>Topics</span>
-				{#if topic}
-					<span class="trigger-badge" aria-label="1 active">1</span>
-				{/if}
 			</button>
 		</div>
 	{/if}
@@ -173,10 +167,8 @@
 						<a
 							href={archiveHref(query, 'all', topic === name ? '' : name)}
 							aria-current={topic === name ? 'true' : undefined}
-							style:--swatch={topicColor(name)}
 							onclick={() => closeDrawer(false)}
 						>
-							<span class="topic-swatch" aria-hidden="true"></span>
 							<span class="topic-name">{name}</span>
 							<span class="topic-count">{count}</span>
 						</a>
@@ -192,34 +184,41 @@
 		display: grid;
 		gap: 8px;
 	}
-	/* Single-layer aligned bar: search console and topic switches share the exact
-	   same 40px height, 2px ink border, and zero layout shift on filter toggles. */
-	.controls-row {
+
+	/* Single-layer aligned bar matching Toys' ToyShelfFilters: search console
+	   and topic chips share the exact 40px height, 2px border, and clean spacing. */
+	.controls-bar-inner {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px 16px;
+		min-width: 0;
 	}
 
 	/* ------------------------------------------------------------- search */
 	.search-box {
 		flex: 0 1 320px;
 		width: 320px;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		height: 40px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
-		background: var(--paper);
 		padding-left: 11px;
+		background: var(--paper);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
+		border-radius: 0;
+		transition: border-color 110ms;
 	}
 	.search-box:focus-within {
-		outline: 3px solid var(--accent);
+		border-color: var(--accent);
+		outline: 3px solid var(--accent-bright);
 		outline-offset: 2px;
 	}
 	.search-icon {
 		display: inline-flex;
 		align-items: center;
+		flex: none;
 		color: var(--muted);
 		margin-right: 8px;
 	}
@@ -230,12 +229,14 @@
 		background: transparent;
 		padding: 6px 6px 6px 0;
 		color: var(--heading);
-		font: inherit;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 		font-size: 14px;
 		font-weight: 550;
+		box-shadow: none;
 	}
 	.search-box input::placeholder {
 		color: var(--muted);
+		opacity: 1;
 	}
 	.search-box input::-webkit-search-cancel-button {
 		-webkit-appearance: none;
@@ -254,6 +255,7 @@
 		border: 0;
 		background: transparent;
 		color: var(--muted);
+		cursor: pointer;
 		transition:
 			background-color 110ms,
 			color 110ms;
@@ -263,31 +265,33 @@
 		color: var(--heading);
 	}
 	.search-submit {
-		border-left: var(--site-bw-sm, 2px) solid var(--site-outline);
-		background: var(--bay);
+		border-left: var(--site-bw-sm, 2px) solid var(--frame-strong);
+		background: var(--plate);
 		color: var(--heading);
+	}
+	.search-box:focus-within .search-submit {
+		border-left-color: var(--accent);
 	}
 	.search-submit:hover {
 		background: var(--accent);
-		color: var(--paper);
+		color: var(--accent-ink);
 	}
 	.search-clear:focus-visible,
 	.search-submit:focus-visible {
-		outline: 2px solid var(--accent);
+		outline: 2px solid var(--accent-bright);
 		outline-offset: -3px;
 	}
 
 	/* -------------------------------------------------------- topic bar */
-	/* Flat single-layer switches matching .search-box height (40px) with a
-	   permanent All button so toggling topics never causes layout shift. */
 	.topic-shelf {
+		flex: 0 1 auto;
 		min-width: 0;
 	}
 	.topic-list {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -298,12 +302,12 @@
 		align-items: center;
 		gap: 7px;
 		height: 40px;
-		padding: 0 11px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		padding: 0 12px;
+		border: var(--site-bw-sm, 2px) solid var(--frame);
 		background: var(--paper);
 		color: var(--heading);
 		text-decoration: none;
-		font-size: 13px;
+		font-size: 13.5px;
 		font-weight: 750;
 		line-height: 1;
 		box-shadow: var(--ctrl-shadow);
@@ -311,6 +315,7 @@
 			transform 110ms ease-out,
 			box-shadow 110ms ease-out,
 			background-color 110ms,
+			border-color 110ms,
 			color 110ms;
 	}
 	.topic-list a::before {
@@ -318,44 +323,32 @@
 		position: absolute;
 		inset: -4px;
 	}
-	.topic-swatch {
-		width: 6px;
-		height: 6px;
-		flex: none;
-		border: 1.5px solid var(--site-outline);
-		background: var(--swatch, var(--accent));
-	}
 	@media (hover: hover) {
 		.topic-list a:not([aria-current]):hover {
 			background: var(--hover);
+			border-color: var(--accent);
 			transform: translate(-1px, -1px);
-			box-shadow: 3px 3px 0 var(--site-outline);
+			box-shadow: 4px 4px 0 var(--site-outline);
 		}
 	}
 	.topic-list a[aria-current] {
+		border-color: var(--site-outline);
 		background: var(--accent);
-		color: var(--paper);
+		color: var(--accent-ink);
 		transform: translate(2px, 2px);
 		box-shadow: none;
 	}
-	.topic-list a[aria-current] .topic-swatch,
-	.drawer-topic-grid a[aria-current] .topic-swatch {
-		background: var(--paper);
-		border-color: var(--paper);
-	}
 	.topic-list a:focus-visible {
-		outline: 3px solid var(--accent);
+		outline: 3px solid var(--accent-bright);
 		outline-offset: 2px;
 	}
 	.topic-list a[aria-current]:focus-visible {
-		outline-color: var(--site-outline);
+		outline-color: var(--heading);
 	}
 	.topic-name {
 		line-height: 1;
 	}
 	.topic-count {
-		padding: 2px 5px;
-		background: var(--bay);
 		font-family: CommitMono, monospace;
 		font-size: 11px;
 		font-weight: 700;
@@ -365,8 +358,8 @@
 	}
 	.topic-list a[aria-current] .topic-count,
 	.drawer-topic-grid a[aria-current] .topic-count {
-		background: rgb(252 250 245 / 0.22);
-		color: var(--paper);
+		color: var(--accent-ink);
+		opacity: 0.78;
 	}
 
 	/* ------------------------------------------------------------- mobile */
@@ -375,12 +368,13 @@
 	}
 
 	@media (max-width: 760px) {
-		.controls {
-			gap: 8px;
+		.topic-shelf {
+			display: none;
 		}
 		.search-box {
 			flex: 1 1 100%;
 			width: 100%;
+			min-width: 0;
 			height: 44px;
 		}
 		.search-box input {
@@ -390,24 +384,22 @@
 		.search-submit {
 			min-width: 44px;
 		}
-		.topic-shelf {
-			display: none;
-		}
 		.mobile-bar {
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
 			gap: 10px;
 			min-height: 42px;
-			padding: 4px 4px 4px 11px;
-			border: var(--site-bw-sm, 2px) solid var(--site-outline);
-			background: var(--paper);
+			padding: 4px 4px 4px 12px;
+			border: var(--site-bw-sm, 2px) solid var(--frame);
+			background: var(--panel);
+			box-shadow: var(--ctrl-shadow);
 		}
 		.mobile-summary {
 			display: flex;
 			align-items: center;
 			flex-wrap: wrap;
-			gap: 6px;
+			gap: 8px;
 			min-width: 0;
 			font-size: 13px;
 			font-weight: 650;
@@ -419,15 +411,14 @@
 			font-weight: 700;
 			text-transform: uppercase;
 		}
+		.summary-value {
+			color: var(--heading);
+		}
 		.summary-value.is-active {
-			color: var(--accent);
+			color: var(--accent-bright);
 			font-weight: 800;
 		}
-		.summary-sep {
-			opacity: 0.45;
-		}
 		.mobile-reset {
-			margin-left: 4px;
 			font-size: 12px;
 			font-weight: 700;
 			color: var(--heading);
@@ -440,32 +431,20 @@
 			align-items: center;
 			gap: 6px;
 			min-height: 34px;
-			padding: 5px 12px;
-			border: var(--site-bw-sm, 2px) solid var(--site-outline);
+			padding: 4px 12px;
+			border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 			background: var(--bay);
 			color: var(--heading);
-			box-shadow: var(--ctrl-shadow);
+			box-shadow: 2px 2px 0 var(--site-outline);
 			font: inherit;
 			font-size: 13px;
 			font-weight: 800;
 			white-space: nowrap;
 		}
 		.drawer-trigger.has-active {
+			border-color: var(--site-outline);
 			background: var(--accent);
-			color: var(--paper);
-		}
-		.trigger-badge {
-			display: inline-grid;
-			place-items: center;
-			min-width: 17px;
-			height: 17px;
-			padding: 0 4px;
-			background: var(--paper);
-			color: var(--accent);
-			font-family: CommitMono, monospace;
-			font-size: 10.5px;
-			font-weight: 700;
-			line-height: 1;
+			color: var(--accent-ink);
 		}
 	}
 
@@ -482,13 +461,13 @@
 		overflow: visible;
 	}
 	.drawer-dialog::backdrop {
-		background: rgb(20 21 24 / 0.62);
+		background: rgb(5 3 8 / 0.72);
 	}
 	.drawer-sheet {
 		width: 100%;
 		max-height: 85dvh;
 		overflow-y: auto;
-		border-top: 4px solid var(--accent-bright);
+		border-top: 4px solid var(--accent);
 		background: var(--canvas);
 		padding-bottom: max(18px, env(safe-area-inset-bottom));
 	}
@@ -499,27 +478,27 @@
 		gap: 12px;
 		padding: 13px 16px;
 		background: var(--masthead);
-		border-bottom: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border-bottom: var(--site-bw-sm, 2px) solid var(--frame);
 	}
 	.drawer-head h2 {
 		margin: 0;
-		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
+		font-family: Orbitron, 'Orbitron Fallback', sans-serif;
 		font-size: 14px;
 		font-weight: 800;
-		letter-spacing: 0.08em;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--masthead-ink);
 	}
 	.drawer-close {
 		min-height: 36px;
 		padding: 6px 14px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 		background: var(--paper);
 		color: var(--heading);
 		font: inherit;
 		font-size: 13px;
 		font-weight: 800;
-		box-shadow: var(--ctrl-shadow);
+		box-shadow: 2px 2px 0 var(--site-outline);
 	}
 	.drawer-body {
 		padding: 16px;
@@ -536,7 +515,7 @@
 		gap: 7px;
 		min-height: 44px;
 		padding: 8px 13px 9px;
-		border: var(--site-bw-sm, 2px) solid var(--site-outline);
+		border: var(--site-bw-sm, 2px) solid var(--frame-strong);
 		background: var(--paper);
 		color: var(--heading);
 		text-decoration: none;
@@ -546,11 +525,15 @@
 		box-shadow: var(--ctrl-shadow);
 	}
 	.drawer-topic-grid a[aria-current] {
+		border-color: var(--site-outline);
 		background: var(--accent);
-		color: var(--paper);
+		color: var(--accent-ink);
 		box-shadow: none;
 	}
 	@media (prefers-reduced-motion: reduce) {
+		.search-box,
+		.search-clear,
+		.search-submit,
 		.topic-list a {
 			transition: none;
 		}

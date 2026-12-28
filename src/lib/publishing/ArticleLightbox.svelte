@@ -41,7 +41,7 @@
 </div>
 
 <style>
-	.blog-lightbox { --viewer-accent: var(--accent); --viewer-accent-ink: #fdfbf7; }
+	.blog-lightbox { --viewer-accent: var(--accent); --viewer-accent-ink: var(--accent-ink, #fdfbf7); }
 	.blog-lightbox :global(.lightbox-action),
 	.blog-lightbox :global(.lightbox-nav),
 	.blog-lightbox :global(.lightbox-stage),

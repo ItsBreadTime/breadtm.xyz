@@ -57,13 +57,6 @@ export function isWideCover(cover: Post['cover']): boolean {
 	return Boolean(cover?.width && cover.height && cover.width / cover.height > 1.6);
 }
 
-// Tailwind 300–400 fills, the shades Home's sections use; all carry black text, and a tag keeps its colour everywhere.
-const TOPIC_COLORS = ['#34d399', '#2dd4bf', '#7dd3fc', '#c084fc', '#f9a8d4', '#fcd34d', '#fdba74', '#bef264'];
-export function topicColor(topic: string | undefined): string | undefined {
-	if (!topic) return undefined;
-	return TOPIC_COLORS[parseInt(fingerprint(topic.toLocaleLowerCase()), 36) % TOPIC_COLORS.length];
-}
-
 /** Fold dates from a post's live source (e.g. new releases) into its authored edit log. */
 export function withExtraEdits(post: Post, dates: string[]): Post {
 	const extra = dates.filter(date => Number.isFinite(Date.parse(date))).map(date => new Date(date).toISOString()).filter(date => date > post.published);

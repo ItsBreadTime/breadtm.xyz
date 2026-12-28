@@ -80,9 +80,9 @@
 				<span class="gov-state" class:superseded class:draft>{draft ? 'Not in force' : superseded ? 'Superseded' : 'In force'}</span>
 				<span>{draft ? 'Ratification draft' : 'Release'} <strong>{view.release.version}</strong></span>
 				<span>Published <time datetime={view.release.publishedAt}>{dateLabel(view.release.publishedAt)}</time></span>
-				<span>Tag <code>{view.release.tag}</code></span>
+				<code>{view.release.tag}</code>
 			</p>
-			<p class="gov-authority">A reading copy of the {draft ? 'ratification draft' : 'formal release'}; unreleased changes never appear here. If anything differs, the <a href={view.release.url} rel="noopener">release on GitHub</a> is authoritative.</p>
+			<p class="gov-authority">Reading copy of the {draft ? 'ratification draft' : 'formal release'}; the <a href={view.release.url} rel="noopener">GitHub release</a> is authoritative.</p>
 		</header>
 
 		{#if view.requestedMissing}

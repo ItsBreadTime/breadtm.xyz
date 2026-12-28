@@ -59,11 +59,11 @@
 	{#if data.post.fixture}<meta name="robots" content="noindex, nofollow"/>{/if}
 </svelte:head>
 {#snippet providerStatus()}
-	{#if data.provider}
-		<div class="data-message" class:quiet={data.provider.status === 'ready'} role="status">
+	{#if data.provider && data.provider.status !== 'ready'}
+		<div class="data-message" role="status">
 			{#if data.provider.status === 'error'}<p>{data.provider.message ?? 'Data is unavailable.'}</p><a href={`/blogs/${data.post.slug}`} data-sveltekit-reload>Retry loading data</a>
 			{:else if data.provider.status === 'empty'}<p>There is no data to display yet.</p>
-			{:else}<p>{data.provider.status === 'stale' ? 'Showing the last available data.' : 'Data snapshot'}{#if data.provider.updatedAt}{' · '}<time datetime={data.provider.updatedAt}>{dateLabel(data.provider.updatedAt, { hour: '2-digit', minute: '2-digit' })} UTC</time>{/if}</p>{/if}
+			{:else}<p>Showing the last available data.{#if data.provider.updatedAt}{' · '}<time datetime={data.provider.updatedAt}>{dateLabel(data.provider.updatedAt, { hour: '2-digit', minute: '2-digit' })} UTC</time>{/if}</p>{/if}
 		</div>
 	{/if}
 {/snippet}
