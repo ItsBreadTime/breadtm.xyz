@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import Icon from '$lib/publishing/Icon.svelte';
+	import { canPrefetch } from '$lib/utils/preload';
 	import PosterThumb from './PosterThumb.svelte';
 	import {
 		KIND_META,
@@ -200,7 +201,15 @@
 	onMount(() => {
 		enhanced = true;
 		bottomArmed = true;
-		const prefetchTimer = setTimeout(() => prefetch(next), 300);
+		let idleHandle: number | undefined;
+		let prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+		if (next && canPrefetch()) {
+			if ('requestIdleCallback' in window) {
+				idleHandle = requestIdleCallback(() => prefetch(next), { timeout: 2000 });
+			} else {
+				prefetchTimer = setTimeout(() => prefetch(next), 1500);
+			}
+		}
 		const observer = new IntersectionObserver(
 			(records) => {
 				for (const record of records) {
@@ -215,7 +224,8 @@
 		);
 		if (sentinel) observer.observe(sentinel);
 		return () => {
-			clearTimeout(prefetchTimer);
+			if (idleHandle !== undefined && 'cancelIdleCallback' in window) cancelIdleCallback(idleHandle);
+			if (prefetchTimer !== undefined) clearTimeout(prefetchTimer);
 			observer.disconnect();
 			controller?.abort();
 			prefetchController?.abort();
@@ -276,6 +286,7 @@
 						title={entry.title}
 						fluid
 						loading={item.index < 6 ? 'eager' : 'lazy'}
+						fetchpriority={item.index < 6 ? 'low' : undefined}
 					/>
 				</div>
 				<div class="diary-info">

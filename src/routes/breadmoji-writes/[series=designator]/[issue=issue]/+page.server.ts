@@ -7,7 +7,7 @@ import { remoteFailure } from '$lib/publishing/breadmoji/errors.server';
 import { SSR_WINDOW, renderFollowing } from '$lib/publishing/breadmoji/window.server';
 
 /** A series reads like the feed, but in issue order, and its whole issue list is known up front. */
-export const load: PageServerLoad = async ({ params, fetch }) => {
+export const load: PageServerLoad = async ({ params, fetch, setHeaders }) => {
 	// The other series only fill the switcher; they load alongside and never block the issue.
 	const listing = listAnthologies(fetch).catch(() => null);
 	// The body is fetched alongside the title list; its failure is reported once the series is known to exist.
@@ -29,6 +29,9 @@ export const load: PageServerLoad = async ({ params, fetch }) => {
 	const following = await renderFollowing(seed.older.slice(0, SSR_WINDOW - 1).map(issue => issue.id), async (laterIssue) => {
 		const later = await getIssue(series.anthology.designator, laterIssue, fetch);
 		return renderRemotePost(later.raw, placeIssue(later.summary, series.issues));
+	});
+	setHeaders({
+		'cache-control': series.stale ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
 	});
 	return {
 		post: renderRemotePost(raw, placeIssue(summary, series.issues)),

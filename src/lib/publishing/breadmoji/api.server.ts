@@ -106,12 +106,29 @@ function parseReply(value: unknown): RemoteReply | null {
 	return { displayName: value.display_name, avatarUrl: parseUrl(value.avatar_avif_url) ?? parseUrl(value.avatar_url), text: value.text };
 }
 
-/** `images` paired with `image_sizes` and `image_variants`, which list one entry per image in the same order. */
+/** Parse unified image objects `{ url, avif, width, height, variants }` or legacy parallel arrays. */
 function parseImages(images: unknown, sizes: unknown, variants?: unknown): RemoteImage[] {
 	if (!Array.isArray(images)) return [];
 	const sized = Array.isArray(sizes) ? sizes : [];
 	const variantList = Array.isArray(variants) ? variants : [];
 	return images.flatMap((value, index) => {
+		if (isRecord(value)) {
+			const url = parseUrl(value.url);
+			if (!url) return [];
+			const origVariant = isRecord(value.variants) && isRecord(value.variants.orig) ? value.variants.orig : null;
+			const avifUrl = parseUrl(value.avif) ?? (origVariant ? parseUrl(origVariant.avif) : null);
+			const width = isDimension(value.width)
+				? value.width
+				: origVariant && isDimension(origVariant.width)
+					? origVariant.width
+					: null;
+			const height = isDimension(value.height)
+				? value.height
+				: origVariant && isDimension(origVariant.height)
+					? origVariant.height
+					: null;
+			return [{ url, avifUrl, width, height }];
+		}
 		const url = parseUrl(value);
 		if (!url) return [];
 		const size = sized[index];
@@ -130,10 +147,20 @@ function parseImages(images: unknown, sizes: unknown, variants?: unknown): Remot
 const isDesignator = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9]{0,15}$/.test(value);
 const isIssue = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1;
 
-/** The `anthology` field on an article or anthology post. Neighbours are filled in from the series listing. */
+/** The `anthology` field on an article or anthology post. Reads inline neighbours/total when provided. */
 function parseAnthologyRef(value: unknown): AnthologyRef | null {
 	if (!isRecord(value) || !isDesignator(value.designator) || !isIssue(value.issue_number)) return null;
-	return { designator: value.designator, name: typeof value.name === 'string' && value.name ? value.name : value.designator, issue: value.issue_number, previous: null, next: null, total: 0 };
+	const total = typeof value.total === 'number' && Number.isInteger(value.total) && value.total >= 0 ? value.total : 0;
+	const previous = isIssue(value.previous) ? value.previous : null;
+	const next = isIssue(value.next) ? value.next : null;
+	return {
+		designator: value.designator,
+		name: typeof value.name === 'string' && value.name ? value.name : value.designator,
+		issue: value.issue_number,
+		previous,
+		next,
+		total
+	};
 }
 
 /** The fields articles and anthology posts share, keyed by `id` and dated by `dateKey`. */
@@ -167,12 +194,14 @@ const hasContent = (value: Record<string, unknown>) => isRecord(value.content) &
 export interface ListOptions {
 	cursor?: string | null;
 	limit?: number;
+	summary?: boolean;
 }
 function listPath(options: ListOptions): string | null {
 	const params = new URLSearchParams();
 	const limit = options.limit ?? ARCHIVE_PAGE_SIZE;
 	if (!Number.isInteger(limit) || limit < 1 || limit > 100) return null;
 	params.set('limit', String(limit));
+	if (options.summary) params.set('summary', 'true');
 	if (options.cursor) {
 		if (!isCursor(options.cursor)) return null;
 		params.set('cursor', options.cursor);
@@ -197,6 +226,35 @@ export async function getArticle(id: string, fetcher: Fetcher = fetch): Promise<
 	const summary = parseSummary(data.data);
 	if (!summary) throw new RemoteError('unavailable', 'The feed returned an unreadable response.');
 	return { raw: data.data, summary, stale, fetchedAt };
+}
+
+/** Batch-fetch full articles by ID in a single request, preserving the requested order. */
+export async function getArticles(
+	ids: string[],
+	fetcher: Fetcher = fetch
+): Promise<{ raw: Record<string, unknown>; summary: RemoteSummary }[]> {
+	const valid = ids.filter(isId);
+	if (!valid.length) return [];
+	const params = new URLSearchParams({ ids: valid.join(',') });
+	const { data } = await fetchJson(`/api/v1/articles?${params}`, fetcher);
+	if (!isRecord(data) || !Array.isArray(data.data)) {
+		throw new RemoteError('unavailable', 'The feed returned an unreadable response.');
+	}
+	const byId = new Map<string, { raw: Record<string, unknown>; summary: RemoteSummary }>();
+	for (const row of data.data) {
+		if (!isRecord(row) || !hasContent(row)) continue;
+		const summary = parseSummary(row);
+		if (!summary) continue;
+		byId.set(summary.id, { raw: row, summary });
+		cacheSet(`GET /api/v1/articles/${encodeURIComponent(summary.id)}`, { data: row });
+	}
+	const ordered: { raw: Record<string, unknown>; summary: RemoteSummary }[] = [];
+	for (const id of valid) {
+		const hit = byId.get(id);
+		if (!hit) break;
+		ordered.push(hit);
+	}
+	return ordered;
 }
 
 /**
@@ -238,7 +296,8 @@ export function parseAnthology(value: unknown): RemoteAnthology | null {
 /** One anthology post as a viewer entry. Its id is the issue number, so series URLs read /TRF/2. */
 export function parseAnthologyPost(value: unknown): RemoteSummary | null {
 	if (!isRecord(value) || !isIssue(value.issue_number)) return null;
-	const summary = parseShared(value, String(value.issue_number), 'created_at');
+	const dateKey = isDate(value.published_at) ? 'published_at' : 'created_at';
+	const summary = parseShared(value, String(value.issue_number), dateKey);
 	return summary?.anthology?.issue === value.issue_number ? summary : null;
 }
 
@@ -303,9 +362,9 @@ export function placeIssue<T extends RemoteSummary>(post: T, issues: RemoteSumma
 	return listed && post.anthology ? { ...post, anthology: { ...post.anthology, ...listed, name: post.anthology.name } } : post;
 }
 
-/** A feed post's place in its series. The series listing is only read for posts that belong to one. */
+/** A feed post's place in its series. Skips upstream lookup when the article already includes inline series bounds. */
 export async function placeInSeries<T extends RemoteSummary>(post: T, fetcher: Fetcher = fetch): Promise<T> {
-	if (!post.anthology) return post;
+	if (!post.anthology || post.anthology.total > 0) return post;
 	try { return placeIssue(post, (await getSeries(post.anthology.designator, fetcher)).issues); }
 	catch { return post; }
 }

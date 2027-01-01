@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getArticle, listAnthologies, placeInSeries, windowAround } from '$lib/publishing/breadmoji/api.server';
+import { getArticle, getArticles, listAnthologies, placeInSeries, windowAround } from '$lib/publishing/breadmoji/api.server';
 import { renderRemotePost } from '$lib/publishing/breadmoji/content.server';
 import { remoteFailure } from '$lib/publishing/breadmoji/errors.server';
 import type { WindowSeed } from '$lib/publishing/breadmoji/api.server';
@@ -18,9 +18,21 @@ export const load: PageServerLoad = async (event) => {
 	}
 	const post = renderRemotePost(detail.raw, await placeInSeries(detail.summary, event.fetch));
 	const seed = await seeding;
-	const following = await renderFollowing(seed.older.slice(0, SSR_WINDOW - 1).map(summary => summary.id), async (olderId) => {
-		const older = await getArticle(olderId, event.fetch);
-		return renderRemotePost(older.raw, await placeInSeries(older.summary, event.fetch));
+	const olderIds = seed.older.slice(0, SSR_WINDOW - 1).map(summary => summary.id);
+	let following;
+	try {
+		const batch = await getArticles(olderIds, event.fetch);
+		following = await Promise.all(
+			batch.map(async (older) => renderRemotePost(older.raw, await placeInSeries(older.summary, event.fetch)))
+		);
+	} catch {
+		following = await renderFollowing(olderIds, async (olderId) => {
+			const older = await getArticle(olderId, event.fetch);
+			return renderRemotePost(older.raw, await placeInSeries(older.summary, event.fetch));
+		});
+	}
+	event.setHeaders({
+		'cache-control': detail.stale ? 'no-store' : 'public, s-maxage=60, stale-while-revalidate=300'
 	});
 	return {
 		post,

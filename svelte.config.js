@@ -23,6 +23,7 @@ const config = {
 					'<build>',
 					'/toys/*.avif', '/toys/*.webp', '/toys/*.jpg',
 					'/fullres/*', '/optimized-articles/*', '/fonts/*', '/projects/*', '/contacts/*',
+					'/stats/*.svg',
 					'/blogs/*.png', '/blogs/*.jpg', '/blogs/*.jpeg', '/blogs/*.webp', '/blogs/*.gif', '/blogs/*.svg',
 					'/favicon.png', '/pfp.png', '/copy.svg'
 				]

@@ -145,7 +145,7 @@
     class="toy-card group"
     data-sveltekit-preload-code="eager"
     data-sveltekit-preload-data="hover"
-    onmousemove={prefetchToyDetail}
+    onpointerenter={prefetchToyDetail}
     onfocus={prefetchToyDetail}
     data-faction={faction || 'Unknown'}
     style:--card-accent={theme.accent}

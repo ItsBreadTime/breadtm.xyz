@@ -11,10 +11,14 @@
     let nav = $state<HTMLElement>();
     onMount(() => {
         // Fallback only: the mobile tier spreads all five tabs to fit without
-        // scrolling, so this is a no-op unless a row still overflows somehow.
-        const row = nav?.querySelector('.nav-row');
-        if (!row || row.scrollWidth <= row.clientWidth) return;
-        row.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+        // scrolling, so skip desktop altogether to avoid a forced layout on mount.
+        if (!window.matchMedia('(max-width: 599px)').matches) return;
+        const frame = requestAnimationFrame(() => {
+            const row = nav?.querySelector('.nav-row');
+            if (!row || row.scrollWidth <= row.clientWidth) return;
+            row.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+        });
+        return () => cancelAnimationFrame(frame);
     });
 
     let toyCollectionPrefetch: Promise<void> | undefined;
@@ -60,14 +64,22 @@
             });
     }
 </script>
-<nav aria-label="Main navigation" class="py-3 px-2 md:px-6 font-accent font-bold text-lg md:text-xl bg-black text-white shadow-md" id="header" style="--nav-accent:{accent}" bind:this={nav}>
+<nav
+    aria-label="Main navigation"
+    class="py-3 px-2 md:px-6 font-accent font-bold text-lg md:text-xl bg-black text-white shadow-md"
+    id="header"
+    style="--nav-accent:{accent}"
+    data-sveltekit-preload-code="hover"
+    data-sveltekit-preload-data="hover"
+    bind:this={nav}
+>
     <div class="container mx-auto flex justify-center items-center nav-row">
         <div class="flex items-center nav-inner">
             <NavItem route="/">Home</NavItem>
-            <NavItem route="/breadmoji-writes"><span class="sr-only">Breadmoji writes</span><span aria-hidden="true">🍞🖋️</span><span class="nav-writes-label" aria-hidden="true">Writes</span></NavItem>
+            <NavItem route="/breadmoji-writes" preloadData="tap"><span class="sr-only">Breadmoji writes</span><span aria-hidden="true">🍞🖋️</span><span class="nav-writes-label" aria-hidden="true">Writes</span></NavItem>
             <NavItem route="/blogs" onprefetch={prefetchBlogArchive}>Blogs</NavItem>
             <NavItem route="/toys" onprefetch={prefetchToyCollection}>Toys</NavItem>
-            <NavItem route="/stats" isLast={true}>Stats</NavItem>
+            <NavItem route="/stats" preloadData="tap" isLast={true}>Stats</NavItem>
         </div>
     </div>
 </nav>

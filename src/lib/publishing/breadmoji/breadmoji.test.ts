@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listArticles, getArticle, neighbours, windowAround, parseSummary, parsePage, seedCache, getSeries, getIssue, placeInSeries, clearCache, NEIGHBOUR_PAGE_SIZE } from './api.server.ts';
+import { listArticles, getArticle, getArticles, neighbours, windowAround, parseSummary, parsePage, seedCache, getSeries, getIssue, placeInSeries, clearCache, NEIGHBOUR_PAGE_SIZE } from './api.server.ts';
 import { ARCHIVE_PAGE_SIZE } from './constants.ts';
 import { renderRemotePost, prepareBody, slugifyHeading } from './content.server.ts';
 import { decodeEntities } from '../../utils/html.ts';
@@ -252,4 +252,31 @@ test('the server-rendered window keeps the contiguous run that arrived in time',
 	assert.deepEqual(gap.map(p => p.id), ['a']);
 	const slow = await renderFollowing(['a', 'b'], (id) => new Promise(resolve => setTimeout(() => resolve(post(id)), id === 'a' ? 0 : 200)), 50);
 	assert.deepEqual(slow.map(p => p.id), ['a']);
+});
+
+test('unified image objects, inline anthology bounds, and batch getArticles work without extra requests', async () => {
+	clearCache();
+	const raw = summary('u1', {
+		anthology: { id: '2', designator: 'TRF', name: 'The Righteous Few', issue_number: 2, total: 3, previous: 1, next: 3 },
+		images: [{ url: 'https://rnews.breadtm.xyz/media/x.jpg', avif: 'https://rnews.breadtm.xyz/media/x.avif', width: 800, height: 600 }],
+		word_count: 42,
+		content: { html: '<p>hello</p>' }
+	});
+	const parsed = parseSummary(raw)!;
+	assert.deepEqual(parsed.images, [{ url: 'https://rnews.breadtm.xyz/media/x.jpg', avifUrl: 'https://rnews.breadtm.xyz/media/x.avif', width: 800, height: 600 }]);
+	assert.deepEqual(parsed.anthology, { designator: 'TRF', name: 'The Righteous Few', issue: 2, previous: 1, next: 3, total: 3 });
+
+	const { fetcher: neverFetch, calls } = fetcherReturning(() => { throw new Error('should not fetch'); });
+	assert.deepEqual(await placeInSeries(parsed, neverFetch), parsed);
+	assert.equal(calls.length, 0);
+
+	const post = renderRemotePost(raw, parsed);
+	assert.equal(post.wordCount, 42);
+
+	const { fetcher: batchFetch, calls: batchCalls } = fetcherReturning(() => ok(JSON.stringify({ data: [raw] })));
+	const batch = await getArticles(['u1'], batchFetch);
+	assert.equal(batchCalls.length, 1);
+	assert.match(batchCalls[0], /\/api\/v1\/articles\?ids=u1$/);
+	assert.equal(batch.length, 1);
+	assert.equal(batch[0].summary.id, 'u1');
 });

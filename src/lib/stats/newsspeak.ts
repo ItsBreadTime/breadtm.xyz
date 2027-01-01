@@ -21,6 +21,7 @@ export interface StatsSummary {
 	unique_shows: number;
 	episode_logs: number;
 	by_kind: Record<string, number>;
+	repeats_by_kind?: Partial<Record<MediaKind, number>>;
 	watch_repeat_ratio: { first: number; repeat: number };
 	repeats: number;
 	rated_logs: number;
@@ -58,6 +59,8 @@ export interface ArtworkVariant {
 export interface MediaArtwork {
 	width: number | null;
 	height: number | null;
+	color?: string | null;
+	lqip?: string | null;
 	variants?: {
 		sm?: ArtworkVariant | null;
 		md?: ArtworkVariant | null;
@@ -76,6 +79,10 @@ export interface ResolvedArtwork {
 	fallbackSrcset: string | null;
 	/** Fallback image URL when AVIF is not supported. */
 	fallback: string;
+	/** Optional dominant color hex/CSS value from upstream artwork metadata. */
+	color?: string | null;
+	/** Optional tiny inline LQIP data URI from upstream artwork metadata. */
+	lqip?: string | null;
 }
 
 function buildSrcset(entries: (ArtworkVariant | null | undefined)[], format: 'avif' | 'jpeg'): string | null {
@@ -113,7 +120,9 @@ export function resolveArtwork(item: {
 		full,
 		avifSrcset: buildSrcset(ordered, 'avif'),
 		fallbackSrcset: buildSrcset(ordered, 'jpeg'),
-		fallback
+		fallback,
+		...(item.artwork?.color ? { color: item.artwork.color } : {}),
+		...(item.artwork?.lqip ? { lqip: item.artwork.lqip } : {})
 	};
 }
 
@@ -140,6 +149,7 @@ export interface MediaLog {
 	consumed_precision?: ConsumedPrecision;
 	time_unknown?: boolean;
 	consumed_display?: string | null;
+	consumed_year?: number | null;
 	creds_delta: number;
 	source_url: string | null;
 }
@@ -258,7 +268,7 @@ export function credsLabel(delta: number): string {
 
 // ------------------------------------------------------------ fuzzy times
 
-type TimeFields = Pick<MediaLog, 'consumed_at' | 'consumed_precision' | 'time_unknown' | 'consumed_display'>;
+type TimeFields = Pick<MediaLog, 'consumed_at' | 'consumed_precision' | 'time_unknown' | 'consumed_display' | 'consumed_year'>;
 
 const FMT_MONTH_SHORT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short' });
 const FMT_MONTH_LONG = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' });
@@ -276,6 +286,9 @@ export function entryPrecision(entry: Pick<MediaLog, 'consumed_at' | 'consumed_p
 }
 
 function extractYear(entry: TimeFields): string {
+	if (typeof entry.consumed_year === 'number' && Number.isInteger(entry.consumed_year)) {
+		return String(entry.consumed_year);
+	}
 	const fromDisplay = entry.consumed_display?.match(/\b\d{4}\b/)?.[0];
 	if (fromDisplay) return fromDisplay;
 	if (entry.consumed_at) return entry.consumed_at.slice(0, 4);
@@ -427,6 +440,23 @@ type Fetcher = typeof fetch;
 
 /** NewsSpeak can stall; past this a request gives up so readers get an error, not a hang. */
 const TIMEOUT_MS = 10_000;
+const FRESH_MS = 30_000;
+const STALE_MS = 120_000;
+const CACHE_CAP = 100;
+
+interface StatsCacheEntry {
+	payload: Record<string, unknown>;
+	freshUntil: number;
+	staleUntil: number;
+}
+
+const statsCache = new Map<string, StatsCacheEntry>();
+const statsInflight = new Map<string, Promise<Record<string, unknown>>>();
+
+/** Test hook: clear cached stats responses. */
+export function clearStatsCache() {
+	statsCache.clear();
+}
 
 /** True when a NewsSpeak request was cut off by TIMEOUT_MS rather than refused. */
 export function isTimeout(error: unknown): boolean {
@@ -440,11 +470,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function apiGet(fetcher: Fetcher, path: string, params: Record<string, string | null>): Promise<Record<string, unknown>> {
 	const url = new URL(`${API_BASE}${path}`);
 	for (const [key, value] of Object.entries(params)) if (value) url.searchParams.set(key, value);
-	const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-	if (!response.ok) throw new Error(`NewsSpeak ${path} answered ${response.status}`);
-	const payload: unknown = await response.json();
-	if (!isRecord(payload)) throw new Error(`NewsSpeak ${path} returned an invalid payload`);
-	return payload;
+	const key = url.href;
+	// Only use the in-memory cache for the default global fetch so unit tests with custom fetchers stay isolated.
+	const useCache = fetcher === fetch;
+	if (useCache) {
+		const hit = statsCache.get(key);
+		if (hit && Date.now() < hit.freshUntil) return hit.payload;
+		const pending = statsInflight.get(key);
+		if (pending) return pending;
+	}
+	const request = (async () => {
+		try {
+			const response = await fetcher(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+			if (!response.ok) throw new Error(`NewsSpeak ${path} answered ${response.status}`);
+			const payload: unknown = await response.json();
+			if (!isRecord(payload)) throw new Error(`NewsSpeak ${path} returned an invalid payload`);
+			if (useCache) {
+				if (statsCache.size >= CACHE_CAP) statsCache.delete(statsCache.keys().next().value!);
+				const now = Date.now();
+				statsCache.set(key, { payload, freshUntil: now + FRESH_MS, staleUntil: now + FRESH_MS + STALE_MS });
+			}
+			return payload;
+		} catch (error) {
+			if (useCache) {
+				const stale = statsCache.get(key);
+				if (stale && Date.now() < stale.staleUntil) return stale.payload;
+			}
+			throw error;
+		}
+	})();
+	if (!useCache) return request;
+	statsInflight.set(key, request);
+	try {
+		return await request;
+	} finally {
+		statsInflight.delete(key);
+	}
 }
 
 export interface DiaryFilters {
@@ -517,7 +578,8 @@ export async function fetchLogs(
 		from: filters.from,
 		to: filters.to,
 		cursor,
-		limit: String(limit)
+		limit: String(limit),
+		summary: 'true'
 	});
 	if (!Array.isArray(envelope.data) || !isRecord(envelope.pagination)) {
 		throw new Error('NewsSpeak /media/logs returned an unexpected shape');
@@ -526,4 +588,84 @@ export async function fetchLogs(
 	const next = typeof envelope.pagination.next_cursor === 'string' ? envelope.pagination.next_cursor : null;
 	const total = typeof envelope.pagination.total === 'number' ? envelope.pagination.total : entries.length;
 	return { entries, next, total };
+}
+
+export interface LedgerResult {
+	stats: MediaStats;
+	current: CurrentMedia[];
+	diary: LogsPage;
+	repeats: Partial<Record<MediaKind, number>> | null;
+	degraded: boolean;
+}
+
+/**
+ * Fetch the full /stats ledger in a single upstream request via
+ * `/media/stats?include=current,logs` (or 2 requests when paginating with a cursor).
+ * Falls back cleanly to separate endpoints if an older response omits embedded fields.
+ */
+export async function fetchLedger(
+	fetcher: Fetcher,
+	filters: DiaryFilters,
+	cursor: string | null
+): Promise<LedgerResult> {
+	const include = cursor ? 'current' : 'current,logs';
+	const [envelope, cursorDiary] = await Promise.all([
+		apiGet(fetcher, '/media/stats', {
+			profile: PROFILE_ID,
+			kind: filters.kind === 'all' ? null : filters.kind,
+			from: filters.from,
+			to: filters.to,
+			include,
+			summary: cursor ? null : 'true'
+		}),
+		cursor ? fetchLogs(fetcher, filters, cursor) : Promise.resolve(null)
+	]);
+	const data = envelope.data;
+	if (!isRecord(data) || !isRecord(data.summary) || !isRecord(data.creds) || !Array.isArray(data.genres) || !Array.isArray(data.months)) {
+		throw new Error('NewsSpeak /media/stats returned an unexpected shape');
+	}
+	const stats = data as unknown as MediaStats;
+
+	const embeddedCurrent = Array.isArray(data.current) ? (data.current as CurrentMedia[]) : null;
+	const embeddedLogs =
+		!cursor && isRecord(data.logs) && Array.isArray(data.logs.data) && isRecord(data.logs.pagination)
+			? {
+					entries: data.logs.data as MediaLog[],
+					next: typeof data.logs.pagination.next_cursor === 'string' ? data.logs.pagination.next_cursor : null,
+					total:
+						typeof data.logs.pagination.total === 'number'
+							? data.logs.pagination.total
+							: (data.logs.data as MediaLog[]).length
+				}
+			: null;
+	const embeddedRepeats =
+		filters.kind !== 'all'
+			? { [filters.kind]: stats.summary.repeats }
+			: isRecord(stats.summary.repeats_by_kind)
+				? (stats.summary.repeats_by_kind as Partial<Record<MediaKind, number>>)
+				: null;
+
+	const [currentResult, diary, repeats] = await Promise.all([
+		embeddedCurrent !== null
+			? Promise.resolve(embeddedCurrent)
+			: fetchCurrent(fetcher).catch((error) => {
+					console.error('Stats current media failed to load:', error);
+					return null;
+				}),
+		cursorDiary ?? (embeddedLogs ? Promise.resolve(embeddedLogs) : fetchLogs(fetcher, filters, null)),
+		embeddedRepeats !== null
+			? Promise.resolve(embeddedRepeats)
+			: fetchKindRepeats(fetcher, filters).catch((error) => {
+					console.error('Stats kind repeats failed to load:', error);
+					return null;
+				})
+	]);
+
+	return {
+		stats,
+		current: currentResult ?? [],
+		diary,
+		repeats,
+		degraded: currentResult === null
+	};
 }

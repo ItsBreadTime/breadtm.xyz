@@ -10,10 +10,13 @@
 		const host = scene;
 		const nav = host?.querySelector('.site-navigation');
 		if (!host || !nav) return;
-		const update = () => host.style.setProperty('--nav-h', `${nav.getBoundingClientRect().height}px`);
-		const observer = new ResizeObserver(update);
+		const observer = new ResizeObserver((entries) => {
+			const entry = entries[0];
+			if (!entry) return;
+			const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+			host.style.setProperty('--nav-h', `${height}px`);
+		});
 		observer.observe(nav);
-		update();
 		return () => observer.disconnect();
 	});
 </script>

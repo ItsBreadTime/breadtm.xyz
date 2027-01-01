@@ -1,8 +1,5 @@
 import {
-	fetchCurrent,
-	fetchKindRepeats,
-	fetchLogs,
-	fetchStats,
+	fetchLedger,
 	genreRows,
 	isTimeout,
 	kindMix,
@@ -24,24 +21,7 @@ export const load: PageServerLoad = async ({ url, fetch, setHeaders }) => {
 	const { from, to } = presetRange(preset, now);
 	const filters = { kind, from, to };
 	try {
-		const [stats, currentResult, diary, kindRepeats] = await Promise.all([
-			fetchStats(fetch, filters),
-			// Secondary spotlight card: degrade to empty instead of taking down the
-			// entire ledger, and skip edge caching when degraded.
-			fetchCurrent(fetch).catch((error) => {
-				console.error('Stats current media failed to load:', error);
-				return null;
-			}),
-			fetchLogs(fetch, filters, cursor),
-			// The repeat split is a garnish on the headline bar: if it fails the
-			// kinds still render, unsplit, and the page stays up.
-			fetchKindRepeats(fetch, filters).catch((error) => {
-				console.error('Stats kind repeats failed to load:', error);
-				return null;
-			})
-		]);
-		const repeats = kind === 'all' ? kindRepeats : { [kind]: stats.summary.repeats };
-		const degraded = currentResult === null;
+		const { stats, current, diary, repeats, degraded } = await fetchLedger(fetch, filters, cursor);
 		// Only a complete ledger is edge-cached; a partial failure must not outlive the blip.
 		setHeaders({
 			'cache-control': degraded ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600'
@@ -56,7 +36,7 @@ export const load: PageServerLoad = async ({ url, fetch, setHeaders }) => {
 			mix: kindMix(stats.summary.by_kind, repeats),
 			monthCounts: monthCountsMap(stats.months),
 			genres: genreRows(stats, 6),
-			current: currentResult ?? [],
+			current,
 			diary: diary.entries,
 			next: diary.next,
 			error: null as string | null

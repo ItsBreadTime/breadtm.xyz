@@ -13,7 +13,8 @@
 		width = 44,
 		height = 62,
 		fluid = false,
-		loading = 'lazy'
+		loading = 'lazy',
+		fetchpriority = undefined
 	}: {
 		url?: string | null;
 		artwork?: ResolvedArtwork | null;
@@ -23,12 +24,15 @@
 		height?: number;
 		fluid?: boolean;
 		loading?: 'eager' | 'lazy';
+		fetchpriority?: 'high' | 'low' | 'auto';
 	} = $props();
 
 	const resolvedUrl = $derived(artwork?.full ?? url);
 	const fallbackSrc = $derived(artwork?.fallback ?? url);
 	const avifSrcset = $derived(artwork?.avifSrcset ?? null);
 	const fallbackSrcset = $derived(artwork?.fallbackSrcset ?? null);
+	const posterColor = $derived(artwork?.color ?? undefined);
+	const posterLqip = $derived(artwork?.lqip ? `url(${artwork.lqip})` : undefined);
 
 	let failedUrl = $state<string | null>(null);
 	const failed = $derived(resolvedUrl !== null && failedUrl === resolvedUrl);
@@ -46,8 +50,13 @@
 		aria-label="View {title || 'poster'} art"
 		style:--thumb-w={fluid ? undefined : `${width}px`}
 		style:--thumb-h={fluid ? undefined : `${height}px`}
+		style:background-color={posterColor}
 	>
-		<span class="poster-monogram" aria-hidden="true">{monogram}</span>
+		{#if posterLqip}
+			<span class="poster-lqip" style:background-image={posterLqip} aria-hidden="true"></span>
+		{:else if !posterColor}
+			<span class="poster-monogram" aria-hidden="true">{monogram}</span>
+		{/if}
 		{#if avifSrcset}
 			<picture>
 				<source srcset={avifSrcset} {sizes} type="image/avif" />
@@ -57,6 +66,7 @@
 					sizes={fallbackSrcset ? sizes : undefined}
 					alt=""
 					{loading}
+					{fetchpriority}
 					decoding="async"
 					referrerpolicy="no-referrer"
 					width={fluid ? undefined : width}
@@ -129,6 +139,14 @@
 		font-weight: 800;
 		color: var(--ink, #ccc6dc);
 	}
+	.poster-lqip {
+		position: absolute;
+		inset: 0;
+		background-position: center;
+		background-repeat: no-repeat;
+		background-size: contain;
+		pointer-events: none;
+	}
 	img {
 		position: absolute;
 		inset: 0;
@@ -136,6 +154,5 @@
 		height: 100%;
 		/* Covers are never cropped: odd-ratio art letterboxes on cinema black. */
 		object-fit: contain;
-		background: var(--cinema-poster, #050408);
 	}
 </style>

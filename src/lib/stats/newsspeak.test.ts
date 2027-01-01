@@ -9,6 +9,7 @@ import {
 	diaryRepeatBadge,
 	entryPrecision,
 	fetchKindRepeats,
+	fetchLedger,
 	fetchLogs,
 	genreRows,
 	kindMix,
@@ -235,4 +236,88 @@ test('resolveArtwork prefers AVIF variants, deduplicates identical URLs, and fal
 			fallback: 'https://media.rnews.breadtm.xyz/p/orig.jpg'
 		}
 	);
+});
+
+test('fetchLedger uses a single combined /media/stats?include=current,logs call when supported', async () => {
+	const calls: string[] = [];
+	const mockFetch = (async (input: URL | string) => {
+		calls.push(String(input));
+		return new Response(
+			JSON.stringify({
+				data: {
+					summary: {
+						logs: 10,
+						unique_items: 8,
+						unique_shows: 1,
+						episode_logs: 0,
+						by_kind: { movie: 7, book: 2, show: 1 },
+						repeats_by_kind: { movie: 2, book: 0, show: 0 },
+						watch_repeat_ratio: { first: 8, repeat: 2 },
+						repeats: 2,
+						rated_logs: 8,
+						average_rating: 4.5,
+						current: 1
+					},
+					creds: { earned: 50, spent: 20, balance: 30, transactions: 10 },
+					ratings: [],
+					genres: [],
+					genres_by_kind: { movie: [], show: [], book: [] },
+					months: [{ label: '2026-12', count: 1 }],
+					most_consumed: [],
+					current: [
+						{
+							id: 'c1',
+							item_id: 'b1',
+							kind: 'book',
+							title: 'New Frontier',
+							author: 'Darwyn Cooke',
+							year: 2006,
+							season_number: null,
+							started_at: '2026-12-18T00:00:00.000Z',
+							poster_url: null,
+							cover_url: null,
+							pages: 416,
+							genres: [],
+							progress: null
+						}
+					],
+					logs: {
+						data: [
+							{
+								id: 'l1',
+								item_id: 'm1',
+								kind: 'movie',
+								title: 'Moon',
+								year: 2009,
+								author: null,
+								season_number: null,
+								rating: 5,
+								tags: [],
+								rewatch: false,
+								poster_url: null,
+								cover_url: null,
+								consumed_at: '2026-12-24T00:00:00.000Z',
+								consumed_year: 2026,
+								creds_delta: 5,
+								source_url: null
+							}
+						],
+						pagination: { limit: 25, total: 10, next_cursor: 'cur_2' }
+					}
+				}
+			}),
+			{ status: 200, headers: { 'content-type': 'application/json' } }
+		);
+	}) as unknown as typeof fetch;
+
+	const result = await fetchLedger(mockFetch, { kind: 'all', from: null, to: null }, null);
+	assert.equal(calls.length, 1);
+	assert.match(calls[0], /\/media\/stats\?/);
+	assert.match(calls[0], /include=current%2Clogs/);
+	assert.match(calls[0], /summary=true/);
+	assert.equal(result.current.length, 1);
+	assert.equal(result.diary.entries.length, 1);
+	assert.equal(result.diary.next, 'cur_2');
+	assert.deepEqual(result.repeats, { movie: 2, book: 0, show: 0 });
+	assert.equal(result.degraded, false);
 });

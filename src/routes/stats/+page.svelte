@@ -60,6 +60,7 @@
 	<title>Stats · BreadTM</title>
 	<meta name="description" content="Bread's media consumption ledger — movies, shows, and books logged via NewsSpeak." />
 	<link rel="canonical" href="https://breadtm.xyz/stats" />
+	<link rel="preconnect" href="https://media.rnews.breadtm.xyz" />
 	<!-- Poster art is hotlinked; the lightbox and download link must not leak a referrer either. -->
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
@@ -350,7 +351,6 @@
 		font-weight: 800;
 		letter-spacing: 0.06em;
 		line-height: 1.1;
-		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--heading);
 	}

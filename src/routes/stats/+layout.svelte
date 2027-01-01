@@ -1,10 +1,9 @@
 <script lang="ts">
 	import Nav from '$lib/components/site/Nav.svelte';
-	import '$lib/publishing/blog.css';
 	let { children } = $props();
 </script>
 
-<div class="blog-scene stats-scene" data-theme="dark" data-sveltekit-preload-data="off" data-sveltekit-preload-code="off">
+<div class="stats-scene" data-theme="dark" data-sveltekit-preload-data="off" data-sveltekit-preload-code="off">
 	<div class="site-navigation"><Nav accent="#2ecc8f" /></div>
 	{@render children()}
 </div>
@@ -34,15 +33,42 @@
 		--cinema-rule: rgb(245 243 250 / 0.14);
 		--cinema-emerald: #2ecc8f;
 		--cinema-gold: #f5c84c;
+		min-height: 100dvh;
 		background: var(--cinema-bg);
 		color: var(--ink);
 		color-scheme: dark;
+		font-family: 'Exo 2', 'Exo 2 Fallback', sans-serif;
 	}
-	.stats-scene ::selection {
+	.stats-scene .site-navigation {
+		position: sticky;
+		top: 0;
+		z-index: 40;
+		background: #000;
+		color: #fff;
+		isolation: isolate;
+		box-shadow: none;
+	}
+	.stats-scene .site-navigation :global(:focus-visible) {
+		outline-color: var(--cinema-emerald);
+	}
+	.stats-scene :global(*),
+	.stats-scene :global(*::before),
+	.stats-scene :global(*::after) {
+		border-radius: 0;
+	}
+	.stats-scene :global(button),
+	.stats-scene :global(summary),
+	.stats-scene :global(select) {
+		cursor: pointer;
+	}
+	.stats-scene :global(svg) {
+		flex: none;
+	}
+	.stats-scene :global(::selection) {
 		background: #2ecc8f;
 		color: #050308;
 	}
-	.stats-scene :focus-visible {
+	.stats-scene :global(:focus-visible) {
 		outline: 3px solid #2ecc8f;
 		outline-offset: 4px;
 	}

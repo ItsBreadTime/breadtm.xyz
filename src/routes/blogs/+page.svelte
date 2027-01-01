@@ -334,6 +334,7 @@
 								decoding="async"
 								alt=""
 								loading="eager"
+								fetchpriority="high"
 								width={feature.cover.width}
 								height={feature.cover.height}
 							/>

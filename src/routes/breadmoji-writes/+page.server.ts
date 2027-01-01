@@ -7,7 +7,7 @@ import { remoteFailure } from '$lib/publishing/breadmoji/errors.server';
 export const load: PageServerLoad = async ({ fetch }) => {
 	let newest;
 	try {
-		newest = (await listArticles({}, fetch)).posts[0];
+		newest = (await listArticles({ limit: 1, summary: true }, fetch)).posts[0];
 	} catch (failure) {
 		remoteFailure(failure, 'The Breadmoji feed has no posts to show right now.');
 	}

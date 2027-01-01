@@ -16,6 +16,9 @@
 /contacts/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=604800
 
+/stats/*.svg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=604800
+
 /copy.svg
   Cache-Control: public, max-age=604800, stale-while-revalidate=604800
 

@@ -121,5 +121,10 @@ export function renderRemotePost(raw: Record<string, unknown>, summary: RemoteSu
 		})
 		: html;
 	const attachments = summary.images.filter(image => !bodyImages.has(image.url) && !(image.avifUrl && bodyImages.has(image.avifUrl)));
-	return { ...summary, html: optimizedHtml, headings, attachments, wordCount: countWords(optimizedHtml) };
+	const upstreamWords = typeof raw.word_count === 'number' && Number.isInteger(raw.word_count) && raw.word_count >= 0
+		? raw.word_count
+		: typeof content.word_count === 'number' && Number.isInteger(content.word_count) && content.word_count >= 0
+			? content.word_count
+			: null;
+	return { ...summary, html: optimizedHtml, headings, attachments, wordCount: upstreamWords ?? countWords(optimizedHtml) };
 }

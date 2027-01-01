@@ -39,7 +39,7 @@ export function fontPreloadOrder(pathname: string): { font: FontAsset; used: boo
 /** Turn the preloaded font files into ready faces once the page is idle, so a
  * client-side navigation to a section that needs them paints without a swap. */
 export function warmFonts() {
-    if (typeof document === 'undefined' || !document.fonts) return;
+    if (typeof document === 'undefined' || !document.fonts || !canPrefetch()) return;
     const run = () => {
         for (const font of FONTS) void document.fonts.load(font.query).catch(() => undefined);
     };

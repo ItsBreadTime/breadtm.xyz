@@ -29,7 +29,7 @@
 
 {#if items.length}
 	<div class="now-row density-{density}">
-		{#each items as item (item.id)}
+		{#each items as item, index (item.id)}
 			<article class="now-card">
 				<PosterThumb
 					artwork={resolveArtwork(item)}
@@ -37,6 +37,8 @@
 					title={item.title}
 					width={thumbSize.width}
 					height={thumbSize.height}
+					loading="eager"
+					fetchpriority={index === 0 ? 'high' : undefined}
 				/>
 				<div class="now-copy">
 					<h3>{item.title}</h3>

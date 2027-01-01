@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { getArticle, getIssue, getSeries, placeInSeries, placeIssue } from '$lib/publishing/breadmoji/api.server';
+import { getArticle, getArticles, getIssue, getSeries, placeInSeries, placeIssue } from '$lib/publishing/breadmoji/api.server';
 import { renderRemotePost } from '$lib/publishing/breadmoji/content.server';
 import { RemoteError } from '$lib/publishing/breadmoji/types';
 import { remoteErrorBody } from '$lib/publishing/breadmoji/errors.server';
@@ -18,6 +18,26 @@ export const GET: RequestHandler = async ({ url, fetch, setHeaders }) => {
 		return json({ message: 'Request between one and three distinct post IDs.', kind: 'invalid' }, { status: 400 });
 	}
 	const seriesId = url.searchParams.get('series');
+	// Fast path: batch-fetch non-series articles in one upstream call.
+	if (!seriesId && ids.length > 1) {
+		try {
+			const batch = await getArticles(ids, fetch);
+			if (batch.length === ids.length) {
+				const fetchedAt = new Date().toISOString();
+				const posts = await Promise.all(
+					batch.map(async ({ raw, summary }) => ({
+						id: summary.id,
+						status: 'ready',
+						post: renderRemotePost(raw, await placeInSeries(summary, fetch)),
+						fetchedAt
+					}))
+				);
+				return json({ posts });
+			}
+		} catch {
+			// Fall back to per-item loading so one bad ID never sinks the batch.
+		}
+	}
 	// The issue listing only numbers each issue; a failure there leaves the bodies unplaced.
 	const listing = seriesId ? getSeries(seriesId, fetch).catch(() => null) : null;
 	const load = async (id: string) => {

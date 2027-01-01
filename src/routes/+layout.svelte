@@ -6,8 +6,9 @@
   import { fontPreloadOrder, prefetchLinkImage, warmFonts } from '$lib/utils/preload';
   let { children } = $props();
 
-  // Only the first document load reads these hints, so the order follows the landing route.
-  const fontPreloads = fontPreloadOrder(page.url.pathname);
+  // Only preload the fonts this landing route actually renders on first paint;
+  // spare fonts warm during idle time via warmFonts() so they don't compete with LCP.
+  const fontPreloads = fontPreloadOrder(page.url.pathname).filter(({ used }) => used);
 
   onMount(() => {
     warmFonts();
@@ -25,9 +26,9 @@
 
 <svelte:head>
   <title>BreadTM</title>
-  <!-- Every font is preloaded: this page's own first, then the spares at low priority. -->
-  {#each fontPreloads as { font, used } (font.href)}
-    <link rel="preload" href={font.href} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority={used ? 'high' : 'low'} />
+  <!-- Preload only this route's first-paint fonts; spares warm on idle via warmFonts(). -->
+  {#each fontPreloads as { font } (font.href)}
+    <link rel="preload" href={font.href} as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="high" />
   {/each}
 </svelte:head>
 <!-- Every page's <main> carries id="main-content". -->
