@@ -97,25 +97,33 @@ function parseUrl(value: unknown): string | null {
 
 function parseAuthor(value: unknown): RemoteAuthor | null {
 	if (!isRecord(value) || typeof value.display_name !== 'string' || !value.display_name) return null;
-	return { profileId: typeof value.profile_id === 'string' ? value.profile_id : null, displayName: value.display_name, avatarUrl: parseUrl(value.avatar_url) };
+	return { profileId: typeof value.profile_id === 'string' ? value.profile_id : null, displayName: value.display_name, avatarUrl: parseUrl(value.avatar_avif_url) ?? parseUrl(value.avatar_url) };
 }
 
 function parseReply(value: unknown): RemoteReply | null {
 	if (!isRecord(value)) return null;
 	if (typeof value.display_name !== 'string' || typeof value.text !== 'string') return null;
-	return { displayName: value.display_name, avatarUrl: parseUrl(value.avatar_url), text: value.text };
+	return { displayName: value.display_name, avatarUrl: parseUrl(value.avatar_avif_url) ?? parseUrl(value.avatar_url), text: value.text };
 }
 
-/** `images` paired with `image_sizes`, which lists one entry per image in the same order. */
-function parseImages(images: unknown, sizes: unknown): RemoteImage[] {
+/** `images` paired with `image_sizes` and `image_variants`, which list one entry per image in the same order. */
+function parseImages(images: unknown, sizes: unknown, variants?: unknown): RemoteImage[] {
 	if (!Array.isArray(images)) return [];
 	const sized = Array.isArray(sizes) ? sizes : [];
+	const variantList = Array.isArray(variants) ? variants : [];
 	return images.flatMap((value, index) => {
 		const url = parseUrl(value);
 		if (!url) return [];
 		const size = sized[index];
-		const measured = isRecord(size) && isDimension(size.width) && isDimension(size.height);
-		return [{ url, width: measured ? size.width as number : null, height: measured ? size.height as number : null }];
+		const positioned = variantList[index];
+		const variant = isRecord(positioned) && (!positioned.original || parseUrl(positioned.original) === url)
+			? positioned
+			: variantList.find((item): item is Record<string, unknown> => isRecord(item) && parseUrl(item.original) === url);
+		const avifUrl = variant ? parseUrl(variant.avif) : null;
+		const measured = isRecord(size) && isDimension(size.width) && isDimension(size.height)
+			? size
+			: variant && isDimension(variant.width) && isDimension(variant.height) ? variant : null;
+		return [{ url, avifUrl, width: measured ? measured.width as number : null, height: measured ? measured.height as number : null }];
 	});
 }
 
@@ -135,7 +143,7 @@ function parseShared(value: Record<string, unknown>, id: string, dateKey: 'publi
 	if (typeof value.title !== 'string' || !author || !isDate(published)) return null;
 	if (value.updated_at != null && !isDate(value.updated_at)) return null;
 	return {
-		id, title: value.title, author, reply: parseReply(value.reply), images: parseImages(value.images, value.image_sizes),
+		id, title: value.title, author, reply: parseReply(value.reply), images: parseImages(value.images, value.image_sizes, value.image_variants),
 		publishedAt: new Date(published).toISOString(), updatedAt: value.updated_at ? new Date(value.updated_at as string).toISOString() : null,
 		edited: value.edited === true, anthology: parseAnthologyRef(value.anthology)
 	};

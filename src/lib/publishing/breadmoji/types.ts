@@ -11,7 +11,10 @@ export interface RemoteReply {
 	text: string;
 }
 export interface RemoteImage {
+	/** Original mirrored image URL. */
 	url: string;
+	/** Original-size AVIF variant URL, when available upstream. */
+	avifUrl: string | null;
 	/** Pixel size; null until upstream has measured the mirrored image. */
 	width: number | null;
 	height: number | null;

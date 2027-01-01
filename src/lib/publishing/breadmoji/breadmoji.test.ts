@@ -28,12 +28,26 @@ test('summary validation accepts real shapes and rejects unsafe ones', () => {
 	assert.equal(parseSummary(summary('x', { published_at: 'not a date' })), null);
 	assert.equal(parseSummary(summary('x', { author: { display_name: '' } })), null);
 	assert.equal(parseSummary(summary('x', { updated_at: 'garbage' })), null);
-	// Non-HTTPS image URLs are dropped rather than rendered; sizes pair with images by position.
+	// Non-HTTPS image URLs are dropped rather than rendered; sizes and variants pair with images by position.
 	assert.deepEqual(parseSummary(summary('x', {
 		images: ['javascript:alert(1)', 'https://ok.example/i.png', 'https://ok.example/j.png'],
-		image_sizes: [{ url: 'javascript:alert(1)', width: 1, height: 1 }, { url: 'https://ok.example/i.png', width: 300, height: 400 }, { url: 'https://ok.example/j.png', width: null, height: null }]
-	}))?.images, [{ url: 'https://ok.example/i.png', width: 300, height: 400 }, { url: 'https://ok.example/j.png', width: null, height: null }]);
-	assert.equal(parseSummary(summary('x', { reply: { display_name: 'Pal', text: 'hi' } }))?.reply?.text, 'hi');
+		image_sizes: [{ url: 'javascript:alert(1)', width: 1, height: 1 }, { url: 'https://ok.example/i.png', width: 300, height: 400 }, { url: 'https://ok.example/j.png', width: null, height: null }],
+		image_variants: [
+			{ original: 'javascript:alert(1)', avif: null, width: 1, height: 1 },
+			{ original: 'https://ok.example/i.png', avif: 'https://ok.example/i.avif', width: 300, height: 400 },
+			{ original: 'https://ok.example/j.png', avif: null, width: null, height: null }
+		]
+	}))?.images, [
+		{ url: 'https://ok.example/i.png', avifUrl: 'https://ok.example/i.avif', width: 300, height: 400 },
+		{ url: 'https://ok.example/j.png', avifUrl: null, width: null, height: null }
+	]);
+	assert.equal(parseSummary(summary('x', {
+		author: { profile_id: 'p_1', display_name: 'Bread™', avatar_url: 'https://rnews.breadtm.xyz/a.png', avatar_avif_url: 'https://rnews.breadtm.xyz/a.avif' },
+		reply: { display_name: 'Pal', avatar_url: 'https://rnews.breadtm.xyz/r.png', avatar_avif_url: 'https://rnews.breadtm.xyz/r.avif', text: 'hi' }
+	}))?.author.avatarUrl, 'https://rnews.breadtm.xyz/a.avif');
+	assert.equal(parseSummary(summary('x', {
+		reply: { display_name: 'Pal', avatar_url: 'https://rnews.breadtm.xyz/r.png', avatar_avif_url: 'https://rnews.breadtm.xyz/r.avif', text: 'hi' }
+	}))?.reply?.avatarUrl, 'https://rnews.breadtm.xyz/r.avif');
 });
 
 test('page validation requires the envelope and a well-formed cursor', () => {
@@ -129,11 +143,21 @@ test('an initial heading repeating the title is removed, others get namespaced i
 	assert.match(kept.html, />Different</);
 });
 
-test('attachments are deduplicated against images already in the body', () => {
+test('attachments are deduplicated against images already in the body and body images upgrade to AVIF', () => {
 	const url = 'https://rnews.breadtm.xyz/media/a.jpg';
-	const raw = summary('att1', { images: [url, 'https://rnews.breadtm.xyz/media/b.jpg'], image_sizes: [{ url, width: 10, height: 20 }, { url: 'https://rnews.breadtm.xyz/media/b.jpg', width: 30, height: 40 }], content: { html: `<p>x</p><img src="${url}" alt="in body">` } });
+	const avifUrl = 'https://rnews.breadtm.xyz/media/a.avif';
+	const raw = summary('att1', {
+		images: [url, 'https://rnews.breadtm.xyz/media/b.jpg'],
+		image_sizes: [{ url, width: 10, height: 20 }, { url: 'https://rnews.breadtm.xyz/media/b.jpg', width: 30, height: 40 }],
+		image_variants: [
+			{ original: url, avif: avifUrl, width: 10, height: 20 },
+			{ original: 'https://rnews.breadtm.xyz/media/b.jpg', avif: 'https://rnews.breadtm.xyz/media/b.avif', width: 30, height: 40 }
+		],
+		content: { html: `<p>x</p><img src="${url}" alt="in body">` }
+	});
 	const post = renderRemotePost(raw, parseSummary(raw)!);
-	assert.deepEqual(post.attachments, [{ url: 'https://rnews.breadtm.xyz/media/b.jpg', width: 30, height: 40 }]);
+	assert.deepEqual(post.attachments, [{ url: 'https://rnews.breadtm.xyz/media/b.jpg', avifUrl: 'https://rnews.breadtm.xyz/media/b.avif', width: 30, height: 40 }]);
+	assert.match(post.html, /<img src="https:\/\/rnews\.breadtm\.xyz\/media\/a\.avif"/);
 	assert.equal(post.wordCount, 1);
 });
 

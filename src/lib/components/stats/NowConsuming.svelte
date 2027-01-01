@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PosterThumb from './PosterThumb.svelte';
 	import { dateLabel } from '$lib/publishing/model';
-	import type { CurrentMedia } from '$lib/stats/newsspeak';
+	import { resolveArtwork, type CurrentMedia } from '$lib/stats/newsspeak';
 
 	let { items }: { items: CurrentMedia[] } = $props();
 
@@ -32,7 +32,8 @@
 		{#each items as item (item.id)}
 			<article class="now-card">
 				<PosterThumb
-					url={item.poster_url ?? item.cover_url}
+					artwork={resolveArtwork(item)}
+					sizes="{thumbSize.width}px"
 					title={item.title}
 					width={thumbSize.width}
 					height={thumbSize.height}

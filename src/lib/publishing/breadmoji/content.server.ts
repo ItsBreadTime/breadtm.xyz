@@ -113,6 +113,13 @@ export function renderRemotePost(raw: Record<string, unknown>, summary: RemoteSu
 	const sanitized = sanitizeHtml(typeof content.html === 'string' ? content.html : '', SANITIZE_OPTIONS);
 	const { html, headings } = prepareBody(sanitized, summary.id, summary.title);
 	const bodyImages = new Set([...html.matchAll(/<img [^>]*?src="([^"]+)"/g)].map(match => match[1]));
-	const attachments = summary.images.filter(image => !bodyImages.has(image.url));
-	return { ...summary, html, headings, attachments, wordCount: countWords(html) };
+	const avifByOriginal = new Map(summary.images.filter((image): image is typeof image & { avifUrl: string } => Boolean(image.avifUrl)).map(image => [image.url, image.avifUrl]));
+	const optimizedHtml = avifByOriginal.size
+		? html.replace(/(<img [^>]*?src=")([^"]+)(")/g, (whole, prefix: string, src: string, suffix: string) => {
+			const avif = avifByOriginal.get(src);
+			return avif ? `${prefix}${avif}${suffix}` : whole;
+		})
+		: html;
+	const attachments = summary.images.filter(image => !bodyImages.has(image.url) && !(image.avifUrl && bodyImages.has(image.avifUrl)));
+	return { ...summary, html: optimizedHtml, headings, attachments, wordCount: countWords(optimizedHtml) };
 }

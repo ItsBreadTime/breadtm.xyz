@@ -19,7 +19,7 @@
 		const images = [...proseEl.querySelectorAll<HTMLImageElement>('img:not(.dc-emoji)')].filter((candidate) => candidate.src);
 		const index = images.indexOf(image);
 		if (index < 0) return;
-		lightbox = { images: images.map((candidate) => ({ src: candidate.src, alt: candidate.alt ?? '' })), index };
+		lightbox = { images: images.map((candidate) => ({ src: candidate.currentSrc || candidate.src, alt: candidate.alt ?? '' })), index };
 	}
 	// A spoiler stays revealed once opened, like Discord's; the first activation never follows a link inside it.
 	function revealSpoiler(spoiler: HTMLElement) {
@@ -107,7 +107,7 @@
 	</header>
 	<!-- The prose wrapper only delegates activation to the images it decorates as buttons. -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-	<div class="prose" role="group" aria-label="Post body" bind:this={proseEl} onclick={handleProseClick} onkeydown={handleProseKeydown}>{@html post.html}{#each post.attachments as image, i}<img src={image.url} alt="{post.title}, image {i + 1}" width={image.width} height={image.height} data-sized={image.width && image.height ? '' : undefined} style:--w={image.width} style:--h={image.height} loading="lazy" decoding="async"/>{/each}</div>
+	<div class="prose" role="group" aria-label="Post body" bind:this={proseEl} onclick={handleProseClick} onkeydown={handleProseKeydown}>{@html post.html}{#each post.attachments as image, i}{#if image.avifUrl && image.avifUrl !== image.url}<picture><source srcset={image.avifUrl} type="image/avif" /><img src={image.url} alt="{post.title}, image {i + 1}" width={image.width} height={image.height} data-sized={image.width && image.height ? '' : undefined} style:--w={image.width} style:--h={image.height} loading="lazy" decoding="async"/></picture>{:else}<img src={image.avifUrl ?? image.url} alt="{post.title}, image {i + 1}" width={image.width} height={image.height} data-sized={image.width && image.height ? '' : undefined} style:--w={image.width} style:--h={image.height} loading="lazy" decoding="async"/>{/if}{/each}</div>
 	{#if series && !inSeries && (series.previous || series.next || series.total > 1)}
 		<!-- In the feed, the series continues somewhere else; inside the series the next issue simply follows. -->
 		<nav class="issue-nav" aria-label="More from {series.name}">

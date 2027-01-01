@@ -10,12 +10,14 @@
 		diaryGroupMeta,
 		diaryRepeatBadge,
 		ratingStars,
+		resolveArtwork,
 		statsHref,
 		type DiaryGroupMeta,
 		type DiaryRepeatBadge,
 		type KindFilter,
 		type MediaKind,
 		type MediaLog,
+		type ResolvedArtwork,
 		type TimePreset
 	} from '$lib/stats/newsspeak';
 
@@ -70,7 +72,7 @@
 	interface DiaryCardItem {
 		entry: MediaLog;
 		index: number;
-		art: string | null;
+		art: ResolvedArtwork | null;
 		badge: DiaryRepeatBadge | null;
 		cardDate: string | null;
 		fullDate: string;
@@ -106,7 +108,7 @@
 				items.push({
 					entry,
 					index: k,
-					art: entry.poster_url ?? entry.cover_url,
+					art: resolveArtwork(entry),
 					badge: diaryRepeatBadge(entry),
 					cardDate: diaryCardDate(entry),
 					fullDate,
@@ -269,7 +271,8 @@
 				<div class="diary-stripe" aria-hidden="true"></div>
 				<div class="diary-poster">
 					<PosterThumb
-						url={item.art}
+						artwork={item.art}
+						sizes="(min-width: 1260px) 180px, (min-width: 1080px) 190px, (min-width: 860px) 20vw, (min-width: 640px) 25vw, 33vw"
 						title={entry.title}
 						fluid
 						loading={item.index < 6 ? 'eager' : 'lazy'}

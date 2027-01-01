@@ -18,6 +18,7 @@ import {
 	parsePreset,
 	presetRange,
 	ratingStars,
+	resolveArtwork,
 	statsHref,
 	timePresets,
 	type GenreCount
@@ -195,4 +196,43 @@ test('diary repeat badge hides gained creds and bundles spent creds with rewatch
 		spent: '-15c',
 		label: '-15 creds'
 	});
+});
+
+test('resolveArtwork prefers AVIF variants, deduplicates identical URLs, and falls back to legacy art', () => {
+	assert.equal(resolveArtwork({ poster_url: null, cover_url: null }), null);
+	assert.deepEqual(
+		resolveArtwork({
+			poster_url: 'https://media.rnews.breadtm.xyz/p/orig.jpg',
+			cover_url: null
+		}),
+		{
+			src: 'https://media.rnews.breadtm.xyz/p/orig.jpg',
+			full: 'https://media.rnews.breadtm.xyz/p/orig.jpg',
+			avifSrcset: null,
+			fallbackSrcset: null,
+			fallback: 'https://media.rnews.breadtm.xyz/p/orig.jpg'
+		}
+	);
+	assert.deepEqual(
+		resolveArtwork({
+			poster_url: 'https://media.rnews.breadtm.xyz/p/orig.jpg',
+			cover_url: null,
+			artwork: {
+				width: 500,
+				height: 750,
+				variants: {
+					sm: { width: 240, height: 360, avif: 'https://media.rnews.breadtm.xyz/p/sm.avif', jpeg: 'https://media.rnews.breadtm.xyz/p/sm.jpg' },
+					md: { width: 500, height: 750, avif: 'https://media.rnews.breadtm.xyz/p/orig.avif', jpeg: 'https://media.rnews.breadtm.xyz/p/orig.jpg' },
+					orig: { width: 500, height: 750, avif: 'https://media.rnews.breadtm.xyz/p/orig.avif', jpeg: 'https://media.rnews.breadtm.xyz/p/orig.jpg' }
+				}
+			}
+		}),
+		{
+			src: 'https://media.rnews.breadtm.xyz/p/orig.avif',
+			full: 'https://media.rnews.breadtm.xyz/p/orig.avif',
+			avifSrcset: 'https://media.rnews.breadtm.xyz/p/sm.avif 240w, https://media.rnews.breadtm.xyz/p/orig.avif 500w',
+			fallbackSrcset: 'https://media.rnews.breadtm.xyz/p/sm.jpg 240w, https://media.rnews.breadtm.xyz/p/orig.jpg 500w',
+			fallback: 'https://media.rnews.breadtm.xyz/p/orig.jpg'
+		}
+	);
 });

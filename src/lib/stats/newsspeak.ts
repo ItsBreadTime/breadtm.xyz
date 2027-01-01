@@ -48,6 +48,75 @@ export interface MediaStats {
 	most_consumed: { item_id: string; title: string; count: number }[];
 }
 
+export interface ArtworkVariant {
+	width: number | null;
+	height: number | null;
+	avif: string | null;
+	jpeg: string | null;
+}
+
+export interface MediaArtwork {
+	width: number | null;
+	height: number | null;
+	variants?: {
+		sm?: ArtworkVariant | null;
+		md?: ArtworkVariant | null;
+		orig?: ArtworkVariant | null;
+	} | null;
+}
+
+export interface ResolvedArtwork {
+	/** Default image URL, preferring AVIF. */
+	src: string;
+	/** Full-resolution URL for links and lightbox, preferring AVIF. */
+	full: string;
+	/** Responsive AVIF srcset when sized variants are available. */
+	avifSrcset: string | null;
+	/** Responsive fallback (JPEG) srcset when sized variants are available. */
+	fallbackSrcset: string | null;
+	/** Fallback image URL when AVIF is not supported. */
+	fallback: string;
+}
+
+function buildSrcset(entries: (ArtworkVariant | null | undefined)[], format: 'avif' | 'jpeg'): string | null {
+	const seen = new Set<string>();
+	const candidates: string[] = [];
+	for (const entry of entries) {
+		const url = entry?.[format];
+		if (!url || seen.has(url)) continue;
+		seen.add(url);
+		if (typeof entry.width === 'number' && entry.width > 0) {
+			candidates.push(`${url} ${entry.width}w`);
+		}
+	}
+	return candidates.length > 0 ? candidates.join(', ') : null;
+}
+
+/** Prefer NewsSpeak's AVIF artwork variants, falling back cleanly to JPEG / legacy URLs. */
+export function resolveArtwork(item: {
+	poster_url: string | null;
+	cover_url: string | null;
+	artwork?: MediaArtwork | null;
+}): ResolvedArtwork | null {
+	const variants = item.artwork?.variants;
+	const sm = variants?.sm ?? null;
+	const md = variants?.md ?? null;
+	const orig = variants?.orig ?? null;
+	const legacy = item.poster_url ?? item.cover_url;
+	const ordered = [sm, md, orig];
+	const full = orig?.avif ?? md?.avif ?? sm?.avif ?? orig?.jpeg ?? md?.jpeg ?? sm?.jpeg ?? legacy;
+	if (!full) return null;
+	const fallback = md?.jpeg ?? orig?.jpeg ?? sm?.jpeg ?? legacy ?? full;
+	const src = md?.avif ?? orig?.avif ?? sm?.avif ?? fallback;
+	return {
+		src,
+		full,
+		avifSrcset: buildSrcset(ordered, 'avif'),
+		fallbackSrcset: buildSrcset(ordered, 'jpeg'),
+		fallback
+	};
+}
+
 export interface MediaLog {
 	id: string;
 	item_id: string | null;
@@ -65,6 +134,7 @@ export interface MediaLog {
 	dnf?: boolean;
 	poster_url: string | null;
 	cover_url: string | null;
+	artwork?: MediaArtwork | null;
 	logged_at?: string | null;
 	consumed_at: string | null;
 	consumed_precision?: ConsumedPrecision;
@@ -85,6 +155,7 @@ export interface CurrentMedia {
 	started_at: string;
 	poster_url: string | null;
 	cover_url: string | null;
+	artwork?: MediaArtwork | null;
 	pages: number | null;
 	genres: string[];
 	progress: { logged: number; total: number; percent: number | null } | null;

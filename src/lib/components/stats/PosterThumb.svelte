@@ -1,10 +1,14 @@
 <script lang="ts">
+	import type { ResolvedArtwork } from '$lib/stats/newsspeak';
+
 	// Poster/cover thumbnail with a monogram tile behind it: items with null
 	// art get the letter; broken hotlinks flip to it via onerror (JS bonus —
 	// null art is already handled in SSR). Art links to the full image, which
 	// the stats page upgrades to the lightbox when JS is on.
 	let {
 		url = null,
+		artwork = null,
+		sizes = undefined,
 		title = '',
 		width = 44,
 		height = 62,
@@ -12,6 +16,8 @@
 		loading = 'lazy'
 	}: {
 		url?: string | null;
+		artwork?: ResolvedArtwork | null;
+		sizes?: string;
 		title?: string;
 		width?: number;
 		height?: number;
@@ -19,16 +25,21 @@
 		loading?: 'eager' | 'lazy';
 	} = $props();
 
+	const resolvedUrl = $derived(artwork?.full ?? url);
+	const fallbackSrc = $derived(artwork?.fallback ?? url);
+	const avifSrcset = $derived(artwork?.avifSrcset ?? null);
+	const fallbackSrcset = $derived(artwork?.fallbackSrcset ?? null);
+
 	let failedUrl = $state<string | null>(null);
-	const failed = $derived(url !== null && failedUrl === url);
+	const failed = $derived(resolvedUrl !== null && failedUrl === resolvedUrl);
 	const monogram = $derived((title.trim()[0] ?? '?').toUpperCase());
 </script>
 
-{#if url && !failed}
+{#if resolvedUrl && fallbackSrc && !failed}
 	<a
 		class="poster-thumb"
 		class:is-fluid={fluid}
-		href={url}
+		href={resolvedUrl}
 		target="_blank"
 		rel="noreferrer"
 		data-poster={title}
@@ -37,16 +48,34 @@
 		style:--thumb-h={fluid ? undefined : `${height}px`}
 	>
 		<span class="poster-monogram" aria-hidden="true">{monogram}</span>
-		<img
-			src={url}
-			alt=""
-			{loading}
-			decoding="async"
-			referrerpolicy="no-referrer"
-			width={fluid ? undefined : width}
-			height={fluid ? undefined : height}
-			onerror={() => (failedUrl = url)}
-		/>
+		{#if avifSrcset}
+			<picture>
+				<source srcset={avifSrcset} {sizes} type="image/avif" />
+				<img
+					src={fallbackSrc}
+					srcset={fallbackSrcset ?? undefined}
+					sizes={fallbackSrcset ? sizes : undefined}
+					alt=""
+					{loading}
+					decoding="async"
+					referrerpolicy="no-referrer"
+					width={fluid ? undefined : width}
+					height={fluid ? undefined : height}
+					onerror={() => (failedUrl = resolvedUrl)}
+				/>
+			</picture>
+		{:else}
+			<img
+				src={artwork?.src ?? fallbackSrc}
+				alt=""
+				{loading}
+				decoding="async"
+				referrerpolicy="no-referrer"
+				width={fluid ? undefined : width}
+				height={fluid ? undefined : height}
+				onerror={() => (failedUrl = resolvedUrl)}
+			/>
+		{/if}
 	</a>
 {:else}
 	<span
