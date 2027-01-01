@@ -6,6 +6,7 @@
 	import NowConsuming from '$lib/components/stats/NowConsuming.svelte';
 	import GenreBars from '$lib/components/stats/GenreBars.svelte';
 	import DiaryFeed from '$lib/components/stats/DiaryFeed.svelte';
+	import StatsCredits from '$lib/components/stats/StatsCredits.svelte';
 	import ArticleLightbox from '$lib/publishing/ArticleLightbox.svelte';
 	import Icon from '$lib/publishing/Icon.svelte';
 
@@ -126,7 +127,10 @@
 			<section class="diary-section" aria-labelledby="stats-diary" data-poster-group="Diary">
 				<header class="diary-head">
 					<h2 id="stats-diary">Diary</h2>
-					<p class="diary-total">{data.summary.logs} {data.summary.logs === 1 ? 'entry' : 'entries'}</p>
+					<div class="diary-meta">
+						<a class="credits-jump" href="#stats-credits">Credits</a>
+						<p class="diary-total">{data.summary.logs} {data.summary.logs === 1 ? 'entry' : 'entries'}</p>
+					</div>
 				</header>
 				{#key `${data.kind}:${data.preset}:${data.cursor ?? ''}`}
 					<DiaryFeed
@@ -146,6 +150,8 @@
 				<a class="stats-button" href={page.url.pathname + page.url.search} data-sveltekit-reload>Try again</a>
 			</div>
 		{/if}
+
+		<StatsCredits />
 	</div>
 </main>
 
@@ -371,6 +377,27 @@
 		line-height: 1;
 		letter-spacing: 0;
 		color: var(--heading);
+	}
+	.diary-meta {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.credits-jump {
+		font-family: CommitMono, monospace;
+		font-size: 11.5px;
+		font-weight: 700;
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.credits-jump:hover {
+		color: var(--ink);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.credits-jump:focus-visible {
+		outline: 3px solid var(--cinema-emerald);
+		outline-offset: 3px;
 	}
 	.diary-total {
 		margin: 0;
